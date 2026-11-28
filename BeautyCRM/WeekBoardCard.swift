@@ -216,10 +216,13 @@ struct WeekBoardCard: View {
                         let parts = calendar.dateComponents([.hour, .minute], from: context.date)
                         let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
                         if minute >= hours.lowerBound * 60 && minute <= hours.upperBound * 60 {
-                            Rectangle()
-                                .fill(colors.accent)
-                                .frame(height: 2)
-                                .offset(y: y(minute: minute, hours: hours) - 1)
+                            // Лінія «зараз» — сіра пунктирна, щоб не зливатися з записами
+                            let lineY = y(minute: minute, hours: hours)
+                            Path { path in
+                                path.move(to: CGPoint(x: 0, y: lineY))
+                                path.addLine(to: CGPoint(x: geometry.size.width, y: lineY))
+                            }
+                            .stroke(colors.textSecondary, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                         }
                     }
                     .allowsHitTesting(false)
@@ -229,7 +232,10 @@ struct WeekBoardCard: View {
         .frame(height: candleHeight)
         .overlay(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .stroke(isToday || isSelectedDay ? colors.accent : Color.clear, lineWidth: 1.5)
+                .stroke(
+                    isSelectedDay ? colors.accent : (isToday ? colors.textMuted : Color.clear),
+                    style: StrokeStyle(lineWidth: isSelectedDay ? 1.5 : 1, dash: isSelectedDay ? [] : [4, 3])
+                )
         )
         .frame(maxWidth: .infinity)
     }
