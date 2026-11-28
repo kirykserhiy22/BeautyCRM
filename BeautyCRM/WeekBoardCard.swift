@@ -14,6 +14,7 @@ import SwiftUI
 struct WeekBoardCard: View {
 
     let appointments: [Appointment]
+    var scrollProxy: ScrollViewProxy? = nil
     let dayOffKeys: Set<String>
     let workingHours: DayTimeScale
 
@@ -33,6 +34,7 @@ struct WeekBoardCard: View {
     // Розгорнутий запис у списку дня
     @State private var expandedInDay: UUID?
 
+    private static let detailsAnchor = "week.details"
     private let candleHeight: CGFloat = 380
     private let hoursWidth: CGFloat = 24
 
@@ -81,6 +83,23 @@ struct WeekBoardCard: View {
             .accessibilityIdentifier("home.week")
 
             details(days)
+                .id(Self.detailsAnchor)
+        }
+        // Відкрили запис чи день — прокрутити сторінку, щоб картку було видно
+        .onChange(of: selection) { _, newValue in
+            // Картка запису — повністю на екрані; довгий список дня — від початку
+            let anchor: UnitPoint?
+            switch newValue {
+            case .appointment: anchor = .bottom
+            case .day: anchor = .center
+            default: anchor = nil
+            }
+            guard let anchor else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                withAnimation(.easeInOut(duration: 0.35)) {
+                    scrollProxy?.scrollTo(Self.detailsAnchor, anchor: anchor)
+                }
+            }
         }
         .sheet(item: $newAppointment) { item in
             AppointmentFormView(initialDate: item.date, initialDuration: item.minutes)
