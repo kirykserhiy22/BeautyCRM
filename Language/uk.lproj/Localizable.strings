@@ -674,6 +674,4 @@
 "home.week.completed" = "Завершено";
 "home.week.notReminded" = "Не нагадали";
 "home.week.dayEmpty" = "Записів немає — натисніть на вільне місце у свічці, щоб записати.";
-"home.week.bookAt" = "Записати на %@";
 "home.week.freeGap" = "Вільно %@ · %@";
-"home.week.wholeGap" = "Весь проміжок";

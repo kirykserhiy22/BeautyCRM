@@ -674,6 +674,4 @@
 "home.week.completed" = "Dokončeno";
 "home.week.notReminded" = "Bez připomenutí";
 "home.week.dayEmpty" = "Žádné termíny — klepni na volné místo ve dni a objednej.";
-"home.week.bookAt" = "Objednat na %@";
 "home.week.freeGap" = "Volno %@ · %@";
-"home.week.wholeGap" = "Celá mezera";

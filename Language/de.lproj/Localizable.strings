@@ -673,6 +673,4 @@
 "home.week.completed" = "Erledigt";
 "home.week.notReminded" = "Nicht erinnert";
 "home.week.dayEmpty" = "Keine Termine – tippe auf eine freie Stelle im Tag, um zu buchen.";
-"home.week.bookAt" = "Termin für %@";
 "home.week.freeGap" = "Frei %@ · %@";
-"home.week.wholeGap" = "Ganze Lücke";

@@ -307,34 +307,28 @@ struct WeekBoardCard: View {
     }
 
 
-    // Вільний проміжок пунктиром і вибраний у ньому запис «+»; тап по «+» — форма запису
+    // Вільний проміжок пунктиром з «+»; тап — форма запису (час майстер виставляє там)
     private func gapView(_ gap: FreeGap, hours: ClosedRange<Int>, width: CGFloat) -> some View {
-        let gapTop = y(minute: gap.lower, hours: hours)
-        let gapHeight = max(y(minute: gap.upper, hours: hours) - gapTop - 2, 22)
-        let top = y(minute: gap.start, hours: hours)
-        let height = max(y(minute: gap.start + gap.minutes, hours: hours) - top - 2, 22)
+        let top = y(minute: gap.lower, hours: hours)
+        let height = max(y(minute: gap.upper, hours: hours) - top - 2, 22)
 
-        return ZStack(alignment: .top) {
-            Capsule(style: .continuous)
-                .strokeBorder(Color.white.opacity(0.9), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                .background(Capsule(style: .continuous).fill(Color.white.opacity(0.18)))
-                .frame(width: max(width - 2, 0), height: gapHeight)
-                .offset(y: gapTop + 1)
-                .allowsHitTesting(false)
-
-            Image(systemName: "plus")
-                .font(.caption.bold())
-                .foregroundColor(WeekPalette.glassText)
-                .frame(width: max(width - 6, 0), height: height)
-                .background(Capsule(style: .continuous).fill(Color.white.opacity(0.85)))
-                .offset(y: top + 1)
-                .onTapGesture { book(gap) }
-                .accessibilityIdentifier("week.slot")
-        }
+        return Capsule(style: .continuous)
+            .strokeBorder(Color.white, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+            .background(Capsule(style: .continuous).fill(Color.white.opacity(0.35)))
+            .overlay(
+                Image(systemName: "plus")
+                    .font(.caption.bold())
+                    .foregroundColor(WeekPalette.glassText)
+            )
+            .frame(width: max(width - 2, 0), height: height)
+            .offset(y: top + 1)
+            .onTapGesture { book(gap) }
+            .accessibilityIdentifier("week.slot")
     }
 
+    // Форма відкривається з початком проміжку; тривалість — до години, далі за послугами
     private func book(_ gap: FreeGap) {
-        newAppointment = NewAppointment(date: gap.date(minute: gap.start, calendar: calendar), minutes: gap.minutes)
+        newAppointment = NewAppointment(date: gap.date(minute: gap.lower, calendar: calendar), minutes: min(60, gap.length))
     }
 
     private var legend: some View {
@@ -415,21 +409,16 @@ struct WeekBoardCard: View {
         }
     }
 
-    // Під блоком: скільки вільно, кнопки тривалості і «Записати»
+    // Під блоком: скільки вільно і «Створити запис»
     private func gapPanel(_ gap: FreeGap) -> some View {
-        let duration: (Int) -> String = {
-            DurationText.text($0, locale: localization.locale, localized: localization.localizedString(for:))
-        }
-        let range: (Int, Int) -> String = { start, end in
-            AppFormatting.clock(gap.date(minute: start, calendar: calendar)) + "–"
-                + AppFormatting.clock(gap.date(minute: end, calendar: calendar))
-        }
+        let range = AppFormatting.clock(gap.date(minute: gap.lower, calendar: calendar)) + "–"
+            + AppFormatting.clock(gap.date(minute: gap.upper, calendar: calendar))
+        let duration = DurationText.text(gap.length, locale: localization.locale, localized: localization.localizedString(for:))
 
         return VStack(alignment: .leading, spacing: 12) {
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(String(format: localization.localizedString(for: "home.week.freeGap"),
-                            range(gap.lower, gap.upper), duration(gap.length)))
+                Text(String(format: localization.localizedString(for: "home.week.freeGap"), range, duration))
                     .font(.headline)
                     .foregroundColor(colors.textPrimary)
                 Text(AppFormatting.template("EEEEdMMMM", gap.day, locale: localization.locale))
@@ -437,56 +426,20 @@ struct WeekBoardCard: View {
                     .foregroundColor(colors.textSecondary)
             }
 
-            if !gap.durationOptions.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(gap.durationOptions, id: \.self) { minutes in
-                            chip(duration(minutes), selected: !gap.isWhole && gap.minutes == minutes) {
-                                selection = .gap(gap.with(minutes: minutes))
-                            }
-                        }
-                        chip(localization.localizedString(for: "home.week.wholeGap"), selected: gap.isWhole) {
-                            selection = .gap(gap.whole)
-                        }
-                    }
-                }
-            }
-
             Button {
                 book(gap)
             } label: {
-                Label(
-                    String(format: localization.localizedString(for: "home.week.bookAt"),
-                           range(gap.start, gap.start + gap.minutes) + " · " + duration(gap.minutes)),
-                    systemImage: "plus.circle.fill"
-                )
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .font(.subheadline.weight(.semibold))
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(RoundedRectangle(cornerRadius: 16).fill(colors.buttonPrimary))
+                Label(localization.localizedString(for: "appointment.createButton"), systemImage: "plus.circle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(RoundedRectangle(cornerRadius: 16).fill(colors.buttonPrimary))
             }
             .accessibilityIdentifier("week.book")
         }
         .padding()
         .background(RoundedRectangle(cornerRadius: 18).fill(colors.card))
-    }
-
-    private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button {
-            withAnimation(.easeOut(duration: 0.15)) { action() }
-        } label: {
-            Text(title)
-                .font(.subheadline.weight(selected ? .semibold : .regular))
-                .foregroundColor(selected ? colors.accent : colors.textPrimary)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(Capsule().fill(selected ? colors.accent.opacity(0.18) : colors.cardSecondary))
-                .overlay(Capsule().stroke(selected ? colors.accent : Color.clear, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
     }
 }
 

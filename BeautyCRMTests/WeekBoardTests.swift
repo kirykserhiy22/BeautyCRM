@@ -47,28 +47,15 @@ final class WeekBoardTests: XCTestCase {
             WeekSegment(id: UUID(), startMinute: 15 * 60 + 30, endMinute: 17 * 60, initials: "Б", firstName: "Б", isCompleted: false, notReminded: false)
         ], isDayOff: false)
 
-        // 11:00–15:30 (4,5 год): година від місця дотику
+        // Увесь проміжок 11:00–15:30
         let gap = WeekBoard.freeGap(atMinute: 13 * 60 + 10, day: day, hours: 8...20, now: now)
         XCTAssertEqual(gap?.lower, 11 * 60)
         XCTAssertEqual(gap?.upper, 15 * 60 + 30)
-        XCTAssertEqual(gap?.start, 13 * 60)
-        XCTAssertEqual(gap?.minutes, 60)
-        XCTAssertEqual(gap?.date(minute: 13 * 60), F.date(2026, 11, 26, 13))
+        XCTAssertEqual(gap?.length, 270)
+        XCTAssertEqual(gap?.date(minute: 11 * 60), F.date(2026, 11, 26, 11))
 
-        // Кнопки: 2 год від 13:00 не влазить до 15:30 — зсуваємо початок; «весь» — від 11:00
-        XCTAssertEqual(gap?.with(minutes: 120).start, 13 * 60)
-        XCTAssertEqual(gap?.with(minutes: 120).minutes, 120)
-        let late = WeekBoard.freeGap(atMinute: 15 * 60 + 5, day: day, hours: 8...20, now: now)
-        XCTAssertEqual(late?.with(minutes: 120).start, 13 * 60 + 30, "Кінець — на початку наступного запису")
-        XCTAssertEqual(gap?.whole.start, 11 * 60)
-        XCTAssertEqual(gap?.whole.minutes, 270)
-        XCTAssertEqual(gap?.durationOptions, [30, 60, 90, 120])
-
-        // 8:00–9:00 (до 2 год) — одразу весь проміжок
-        let morning = WeekBoard.freeGap(atMinute: 8 * 60 + 20, day: day, hours: 8...20, now: now)
-        XCTAssertEqual(morning?.start, 8 * 60)
-        XCTAssertEqual(morning?.minutes, 60)
-        XCTAssertEqual(morning?.isWhole, true)
+        // Після останнього запису — до кінця рамки
+        XCTAssertEqual(WeekBoard.freeGap(atMinute: 18 * 60, day: day, hours: 8...20, now: now)?.upper, 20 * 60)
 
         XCTAssertNil(WeekBoard.freeGap(atMinute: 10 * 60, day: day, hours: 8...20, now: now), "Зайнято")
         let past = WeekDay(day: F.date(2026, 11, 24, 0), segments: [], isDayOff: false)

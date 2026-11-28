@@ -673,6 +673,4 @@
 "home.week.completed" = "Completed";
 "home.week.notReminded" = "Not reminded";
 "home.week.dayEmpty" = "No appointments — tap a free spot in the day to book.";
-"home.week.bookAt" = "Book for %@";
 "home.week.freeGap" = "Free %@ · %@";
-"home.week.wholeGap" = "Whole gap";
