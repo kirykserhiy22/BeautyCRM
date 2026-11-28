@@ -674,3 +674,9 @@
 "home.week.notReminded" = "Not reminded";
 "home.week.dayEmpty" = "No appointments — tap a free spot in the day to book.";
 "home.week.freeGap" = "Free %@ · %@";
+"home.windows.title" = "Free slots";
+"home.windows.wholeDay" = "All day";
+"home.windows.none" = "No free slots in the next two weeks.";
+"home.windows.emptyText" = "Your free time for this week and next will show up here, so you can tell a client right away when they can book. Start with your first appointment.";
+"calendar.mode.week" = "Week";
+"calendar.mode.month" = "Month";

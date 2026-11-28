@@ -52,8 +52,6 @@ struct HomeView: View {
 
         NavigationStack {
 
-            // Щоб показати картку запису, коли її відкрили з тижневого блоку
-            ScrollViewReader { scrollProxy in
             ScrollView {
 
                 VStack(
@@ -101,10 +99,9 @@ struct HomeView: View {
                                 RescheduleBanner(count: rescheduleWaiting.count)
                             }
 
-                            // Тиждень у свічках — видно завжди: можна записати прямо з Головної
-                            WeekBoardCard(
+                            // Де вільно цього й наступного тижня; повна сітка — у Календарі
+                            FreeWindowsCard(
                                 appointments: userAppointments,
-                                scrollProxy: scrollProxy,
                                 dayOffKeys: Set(dayOffs.filter { $0.userID == appState.session.userID }.map(\.dayKey)),
                                 workingHours: .workingHours(
                                     profiles.first { $0.authUserID == appState.session.userID }
@@ -157,7 +154,6 @@ struct HomeView: View {
             .onAppear(perform: openRequestedAppointment)
             .onChange(of: appState.openAppointmentID) {
                 openRequestedAppointment()
-            }
             }
         }
     }

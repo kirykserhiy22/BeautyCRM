@@ -15,6 +15,8 @@ struct WeekBoardCard: View {
 
     let appointments: [Appointment]
     var scrollProxy: ScrollViewProxy? = nil
+    // Відкрити тиждень цього дня і показати його записи (з Головної)
+    var focusDay: Binding<Date?>? = nil
     let dayOffKeys: Set<String>
     let workingHours: DayTimeScale
 
@@ -101,9 +103,21 @@ struct WeekBoardCard: View {
                 }
             }
         }
+        .onAppear(perform: applyFocus)
+        .onChange(of: focusDay?.wrappedValue) { applyFocus() }
         .sheet(item: $newAppointment) { item in
             AppointmentFormView(initialDate: item.date, initialDuration: item.minutes)
         }
+    }
+
+
+    private func applyFocus() {
+        guard let day = focusDay?.wrappedValue else { return }
+        let thisWeek = calendar.dateInterval(of: .weekOfYear, for: Date())?.start ?? Date()
+        let target = calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day
+        weekOffset = calendar.dateComponents([.weekOfYear], from: thisWeek, to: target).weekOfYear ?? 0
+        selection = .day(calendar.startOfDay(for: day))
+        focusDay?.wrappedValue = nil
     }
 
 
@@ -452,7 +466,7 @@ private struct NewAppointment: Identifiable {
 
 
 // Кольори тижневого блоку: градієнт свічки, текст на склі
-private enum WeekPalette {
+enum WeekPalette {
     // Свічка за завантаженням: вільний день світлий, щільний — глибокий вишневий
     private static let light: [(Double, Double, Double)] = [(0.98, 0.92, 0.94), (0.96, 0.75, 0.82), (0.93, 0.58, 0.69)]
     private static let dense: [(Double, Double, Double)] = [(0.93, 0.58, 0.69), (0.60, 0.21, 0.34), (0.29, 0.08, 0.16)]

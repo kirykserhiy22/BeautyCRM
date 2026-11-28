@@ -675,3 +675,9 @@
 "home.week.notReminded" = "Не нагадали";
 "home.week.dayEmpty" = "Записів немає — натисніть на вільне місце у свічці, щоб записати.";
 "home.week.freeGap" = "Вільно %@ · %@";
+"home.windows.title" = "Вільні віконця";
+"home.windows.wholeDay" = "Весь день";
+"home.windows.none" = "На два тижні вперед вільних віконець немає.";
+"home.windows.emptyText" = "Тут буде ваш вільний час на цей і наступний тиждень — щоб одразу відповісти клієнтці, коли можна записатися. Почніть з першого запису.";
+"calendar.mode.week" = "Тиждень";
+"calendar.mode.month" = "Місяць";

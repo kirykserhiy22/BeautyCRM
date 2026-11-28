@@ -130,6 +130,45 @@ enum WeekBoard {
         return FreeGap(day: dayStart, lower: lower, upper: upper)
     }
 
+    // Вільні віконця для Головної: проміжки від `minimumMinutes` у робочих годинах,
+    // без вихідних і минулого (сьогодні — від «зараз»), по днях і за часом.
+    static func freeWindows(
+        days: [WeekDay],
+        hours: ClosedRange<Int>,
+        now: Date = Date(),
+        minimumMinutes: Int = 60,
+        calendar: Calendar = .current
+    ) -> [FreeGap] {
+
+        let dayEnd = hours.upperBound * 60
+
+        return days.filter { !$0.isDayOff }.flatMap { day -> [FreeGap] in
+            let dayStart = calendar.startOfDay(for: day.day)
+            var cursor = hours.lowerBound * 60
+
+            if calendar.isDate(day.day, inSameDayAs: now) {
+                let parts = calendar.dateComponents([.hour, .minute], from: now)
+                let nowMinute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+                cursor = max(cursor, Int((Double(nowMinute) / 15).rounded(.up)) * 15)
+            } else if dayStart < now {
+                return []
+            }
+
+            var result: [FreeGap] = []
+            for segment in day.segments.sorted(by: { $0.startMinute < $1.startMinute }) {
+                let upper = min(segment.startMinute, dayEnd)
+                if upper - cursor >= minimumMinutes {
+                    result.append(FreeGap(day: dayStart, lower: cursor, upper: upper))
+                }
+                cursor = max(cursor, segment.endMinute)
+            }
+            if dayEnd - cursor >= minimumMinutes {
+                result.append(FreeGap(day: dayStart, lower: cursor, upper: dayEnd))
+            }
+            return result
+        }
+    }
+
     // Межі, до яких можна розтягнути «+»: від кінця попереднього запису (або початку рамки,
     // або «зараз» сьогодні) до початку наступного (або кінця рамки). Хвилини від 00:00.
     static func slotBounds(
@@ -195,7 +234,7 @@ enum WeekBoard {
 
 
 // Вільний проміжок між записами (хвилини від 00:00)
-struct FreeGap: Equatable {
+struct FreeGap: Hashable {
     let day: Date
     let lower: Int
     let upper: Int

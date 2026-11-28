@@ -675,3 +675,9 @@
 "home.week.notReminded" = "Bez připomenutí";
 "home.week.dayEmpty" = "Žádné termíny — klepni na volné místo ve dni a objednej.";
 "home.week.freeGap" = "Volno %@ · %@";
+"home.windows.title" = "Volné termíny";
+"home.windows.wholeDay" = "Celý den";
+"home.windows.none" = "V příštích dvou týdnech nejsou volné termíny.";
+"home.windows.emptyText" = "Tady uvidíte svůj volný čas na tento a příští týden – klientce hned řeknete, kdy se může objednat. Začněte prvním termínem.";
+"calendar.mode.week" = "Týden";
+"calendar.mode.month" = "Měsíc";

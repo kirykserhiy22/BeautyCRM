@@ -674,3 +674,9 @@
 "home.week.notReminded" = "Bez przypomnienia";
 "home.week.dayEmpty" = "Brak wizyt — dotknij wolnego miejsca w dniu, aby zapisać.";
 "home.week.freeGap" = "Wolne %@ · %@";
+"home.windows.title" = "Wolne okienka";
+"home.windows.wholeDay" = "Cały dzień";
+"home.windows.none" = "Brak wolnych okienek w ciągu najbliższych dwóch tygodni.";
+"home.windows.emptyText" = "Tu pojawi się Twój wolny czas na ten i przyszły tydzień – od razu powiesz klientce, kiedy może się zapisać. Zacznij od pierwszej wizyty.";
+"calendar.mode.week" = "Tydzień";
+"calendar.mode.month" = "Miesiąc";

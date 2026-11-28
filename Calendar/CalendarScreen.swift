@@ -8,6 +8,11 @@
 import SwiftUI
 import SwiftData
 
+enum CalendarMode: String {
+    case week
+    case month
+}
+
 struct CalendarScreen: View {
     @EnvironmentObject var localization: LocalizationManager
     @Environment(\.modelContext) private var context
@@ -20,6 +25,9 @@ struct CalendarScreen: View {
     private var dayOffs: [DayOff]
     
     @State private var selectedDate = Date()
+    // Тиждень (сітка-свічки) або Місяць (місяць + шкала дня); запам'ятовується
+    @AppStorage("calendar.mode") private var mode: CalendarMode = .week
+    @State private var focusDay: Date?
     @State private var selectedDates: Set<Date> = []   // 👈 ВАЖЛИВО
     @State private var showCreate = false
     @State private var expandedAppointmentID: UUID?
@@ -73,6 +81,19 @@ struct CalendarScreen: View {
             
             
             VStack(spacing: 0) {
+
+                Picker("", selection: $mode) {
+                    Text(localization.localizedString(for: "calendar.mode.week")).tag(CalendarMode.week)
+                    Text(localization.localizedString(for: "calendar.mode.month")).tag(CalendarMode.month)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+                .accessibilityIdentifier("calendar.mode")
+
+                if mode == .week {
+                    weekContent
+                } else {
 
                 if isCalendarCollapsed {
 
@@ -155,6 +176,7 @@ struct CalendarScreen: View {
                         isUserScrolling = false
                     }
                 }
+                }
             }
             Button {
                 showCreate = true
@@ -187,8 +209,43 @@ struct CalendarScreen: View {
                 .presentationDragIndicator(.visible)
         }
         .onAppear {
-            selectedDate = appState.openCalendarDay ?? Date()
-            appState.openCalendarDay = nil
+            // Як і раніше: при кожному відкритті — сьогодні, якщо не просили інший день
+            if appState.openCalendarDay == nil { selectedDate = Date() }
+            openRequestedDay()
+        }
+        .onChange(of: appState.openCalendarDay) { openRequestedDay() }
+    }
+
+    // День з Головної: «Ритм місяця» — у Місяці, «Вільні віконця» — на тижневій сітці
+    private func openRequestedDay() {
+        guard let day = appState.openCalendarDay else { return }
+        selectedDate = day
+        if appState.openCalendarAsWeek {
+            mode = .week
+            focusDay = day
+        }
+        appState.openCalendarDay = nil
+        appState.openCalendarAsWeek = false
+    }
+
+    // MARK: - WEEK
+
+    private var weekContent: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 12) {
+                    WeekBoardCard(
+                        appointments: userAppointments,
+                        scrollProxy: proxy,
+                        focusDay: $focusDay,
+                        dayOffKeys: Set(userDayOffs.map(\.dayKey)),
+                        workingHours: workingHours
+                    )
+                    // Місце під плаваючою кнопкою
+                    Color.clear.frame(height: 64)
+                }
+                .padding(.horizontal)
+            }
         }
     }
     

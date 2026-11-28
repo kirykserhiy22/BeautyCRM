@@ -72,4 +72,21 @@ final class WeekBoardTests: XCTestCase {
         ], isDayOff: false)
         XCTAssertEqual(day.load(hours: 8...20), 0.25, accuracy: 0.001)
     }
+
+    func testFreeWindows() {
+        let now = F.date(2026, 11, 25, 12)
+        let busy = WeekDay(day: F.date(2026, 11, 26, 0), segments: [
+            WeekSegment(id: UUID(), startMinute: 9 * 60, endMinute: 11 * 60, initials: "А", firstName: "А", isCompleted: false, notReminded: false),
+            WeekSegment(id: UUID(), startMinute: 11 * 60 + 30, endMinute: 17 * 60, initials: "Б", firstName: "Б", isCompleted: false, notReminded: false)
+        ], isDayOff: false)
+        let past = WeekDay(day: F.date(2026, 11, 24, 0), segments: [], isDayOff: false)
+        let today = WeekDay(day: F.date(2026, 11, 25, 0), segments: [], isDayOff: false)
+        let dayOff = WeekDay(day: F.date(2026, 11, 27, 0), segments: [], isDayOff: true)
+
+        let windows = WeekBoard.freeWindows(days: [past, today, busy, dayOff], hours: 8...20, now: now)
+
+        // Сьогодні від «зараз»; 8–9 (1 год) і 17–20; 11:00–11:30 замало; минуле й вихідний — ні
+        XCTAssertEqual(windows.map { [$0.lower, $0.upper] }, [[12 * 60, 20 * 60], [8 * 60, 9 * 60], [17 * 60, 20 * 60]])
+        XCTAssertEqual(windows.first?.day, F.date(2026, 11, 25, 0))
+    }
 }
