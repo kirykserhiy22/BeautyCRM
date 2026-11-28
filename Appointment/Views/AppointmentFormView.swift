@@ -27,6 +27,7 @@ struct AppointmentFormView: View {
     init(
         mode: AppointmentFormMode = .create,
         initialDate: Date = Date(),
+        initialDuration: Int = 60,
         preselectedClientID: UUID? = nil,
         repeating: Appointment? = nil,
         rescheduling: Appointment? = nil
@@ -37,6 +38,7 @@ struct AppointmentFormView: View {
         self.rescheduling = rescheduling
 
         _date = State(initialValue: initialDate)
+        _duration = State(initialValue: initialDuration)
 
         _serviceState = State(
             initialValue: AppointmentCreateState(
@@ -44,7 +46,7 @@ struct AppointmentFormView: View {
                 selectedServices: [],
                 customPrices: [:],
                 startDate: initialDate,
-                duration: 60,
+                duration: initialDuration,
                 notes: ""
             )
         )

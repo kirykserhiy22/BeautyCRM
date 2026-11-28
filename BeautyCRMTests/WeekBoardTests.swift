@@ -58,3 +58,36 @@ final class WeekBoardTests: XCTestCase {
         XCTAssertNil(WeekBoard.freeSlot(atMinute: 13 * 60, day: past, hours: 8...20, now: now), "У минулому")
     }
 }
+
+@MainActor
+final class WeekSlotStretchTests: XCTestCase {
+
+    private typealias F = AuditFixtures
+
+    func testStretchWithinNeighbours() {
+        let now = F.date(2026, 11, 25, 12)
+        let day = WeekDay(day: F.date(2026, 11, 26, 0), segments: [
+            WeekSegment(id: UUID(), startMinute: 9 * 60, endMinute: 11 * 60, initials: "А", isCompleted: false, notReminded: false),
+            WeekSegment(id: UUID(), startMinute: 17 * 60, endMinute: 18 * 60, initials: "Б", isCompleted: false, notReminded: false)
+        ], isDayOff: false)
+        let bounds = WeekBoard.slotBounds(startMinute: 13 * 60, day: day, hours: 8...20, now: now)
+        XCTAssertEqual(bounds, (11 * 60)...(17 * 60))
+
+        // 13:00–14:00 → тягнемо вниз на 3 год → до 17:00 (не далі за наступний запис)
+        let down = WeekBoard.stretched(start: 13 * 60, minutes: 60, dragMinutes: 200, bounds: bounds)
+        XCTAssertEqual(down.start, 13 * 60)
+        XCTAssertEqual(down.minutes, 4 * 60)
+
+        // Угору на 45 хв → 12:15–14:00
+        let up = WeekBoard.stretched(start: 13 * 60, minutes: 60, dragMinutes: -45, bounds: bounds)
+        XCTAssertEqual(up.start, 12 * 60 + 15)
+        XCTAssertEqual(up.minutes, 105)
+
+        // Угору далеко — не раніше кінця попереднього запису
+        XCTAssertEqual(WeekBoard.stretched(start: 13 * 60, minutes: 60, dragMinutes: -500, bounds: bounds).start, 11 * 60)
+
+        // Сьогодні — не раніше «зараз» (12:00 → округлено до 12:00)
+        let today = WeekDay(day: F.date(2026, 11, 25, 0), segments: [], isDayOff: false)
+        XCTAssertEqual(WeekBoard.slotBounds(startMinute: 14 * 60, day: today, hours: 8...20, now: now).lowerBound, 12 * 60)
+    }
+}

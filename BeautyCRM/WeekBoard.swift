@@ -118,4 +118,43 @@ enum WeekBoard {
 
         return (date, minutes)
     }
+
+    // Межі, до яких можна розтягнути «+»: від кінця попереднього запису (або початку рамки,
+    // або «зараз» сьогодні) до початку наступного (або кінця рамки). Хвилини від 00:00.
+    static func slotBounds(
+        startMinute: Int,
+        day: WeekDay,
+        hours: ClosedRange<Int>,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> ClosedRange<Int> {
+        var lower = day.segments.map(\.endMinute).filter { $0 <= startMinute }.max() ?? hours.lowerBound * 60
+        lower = max(lower, hours.lowerBound * 60)
+        if calendar.isDate(day.day, inSameDayAs: now) {
+            let parts = calendar.dateComponents([.hour, .minute], from: now)
+            let nowMinute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+            lower = max(lower, Int((Double(nowMinute) / 15).rounded(.up)) * 15)
+        }
+        let upper = day.segments.map(\.startMinute).filter { $0 > startMinute }.min() ?? hours.upperBound * 60
+        return min(lower, startMinute)...max(upper, startMinute + 15)
+    }
+
+    // Новий проміжок після перетягування: униз — подовжуємо кінець, угору — раніший початок.
+    // Крок 15 хв, щонайменше 15 хв, у межах `bounds`.
+    static func stretched(
+        start: Int,
+        minutes: Int,
+        dragMinutes: Int,
+        bounds: ClosedRange<Int>
+    ) -> (start: Int, minutes: Int) {
+        let step = 15
+        let delta = Int((Double(dragMinutes) / Double(step)).rounded()) * step
+        if delta >= 0 {
+            let end = min(start + minutes + delta, bounds.upperBound)
+            return (start, max(end - start, step))
+        } else {
+            let newStart = max(start + delta, bounds.lowerBound)
+            return (newStart, start + minutes - newStart)
+        }
+    }
 }
