@@ -40,76 +40,49 @@ final class WeekBoardTests: XCTestCase {
         XCTAssertEqual(hours, 8...22)
     }
 
-    func testFreeSlot() {
+    func testFreeGap() {
         let now = F.date(2026, 11, 25, 12)
         let day = WeekDay(day: F.date(2026, 11, 26, 0), segments: [
             WeekSegment(id: UUID(), startMinute: 9 * 60, endMinute: 11 * 60, initials: "А", firstName: "А", isCompleted: false, notReminded: false),
             WeekSegment(id: UUID(), startMinute: 15 * 60 + 30, endMinute: 17 * 60, initials: "Б", firstName: "Б", isCompleted: false, notReminded: false)
         ], isDayOff: false)
 
-        let slot = WeekBoard.freeSlot(atMinute: 13 * 60 + 10, day: day, hours: 8...20, now: now)
-        XCTAssertEqual(slot?.start, F.date(2026, 11, 26, 13))
-        XCTAssertEqual(slot?.minutes, 60)
+        // 11:00–15:30 (4,5 год): година від місця дотику
+        let gap = WeekBoard.freeGap(atMinute: 13 * 60 + 10, day: day, hours: 8...20, now: now)
+        XCTAssertEqual(gap?.lower, 11 * 60)
+        XCTAssertEqual(gap?.upper, 15 * 60 + 30)
+        XCTAssertEqual(gap?.start, 13 * 60)
+        XCTAssertEqual(gap?.minutes, 60)
+        XCTAssertEqual(gap?.date(minute: 13 * 60), F.date(2026, 11, 26, 13))
 
-        XCTAssertEqual(WeekBoard.freeSlot(atMinute: 15 * 60 + 5, day: day, hours: 8...20, now: now)?.minutes, 30, "До наступного запису")
-        XCTAssertNil(WeekBoard.freeSlot(atMinute: 10 * 60, day: day, hours: 8...20, now: now), "Зайнято")
+        // Кнопки: 2 год від 13:00 не влазить до 15:30 — зсуваємо початок; «весь» — від 11:00
+        XCTAssertEqual(gap?.with(minutes: 120).start, 13 * 60)
+        XCTAssertEqual(gap?.with(minutes: 120).minutes, 120)
+        let late = WeekBoard.freeGap(atMinute: 15 * 60 + 5, day: day, hours: 8...20, now: now)
+        XCTAssertEqual(late?.with(minutes: 120).start, 13 * 60 + 30, "Кінець — на початку наступного запису")
+        XCTAssertEqual(gap?.whole.start, 11 * 60)
+        XCTAssertEqual(gap?.whole.minutes, 270)
+        XCTAssertEqual(gap?.durationOptions, [30, 60, 90, 120])
 
+        // 8:00–9:00 (до 2 год) — одразу весь проміжок
+        let morning = WeekBoard.freeGap(atMinute: 8 * 60 + 20, day: day, hours: 8...20, now: now)
+        XCTAssertEqual(morning?.start, 8 * 60)
+        XCTAssertEqual(morning?.minutes, 60)
+        XCTAssertEqual(morning?.isWhole, true)
+
+        XCTAssertNil(WeekBoard.freeGap(atMinute: 10 * 60, day: day, hours: 8...20, now: now), "Зайнято")
         let past = WeekDay(day: F.date(2026, 11, 24, 0), segments: [], isDayOff: false)
-        XCTAssertNil(WeekBoard.freeSlot(atMinute: 13 * 60, day: past, hours: 8...20, now: now), "У минулому")
-    }
-}
+        XCTAssertNil(WeekBoard.freeGap(atMinute: 13 * 60, day: past, hours: 8...20, now: now), "У минулому")
 
-@MainActor
-final class WeekSlotStretchTests: XCTestCase {
-
-    private typealias F = AuditFixtures
-
-    func testStretchWithinNeighbours() {
-        let now = F.date(2026, 11, 25, 12)
-        let day = WeekDay(day: F.date(2026, 11, 26, 0), segments: [
-            WeekSegment(id: UUID(), startMinute: 9 * 60, endMinute: 11 * 60, initials: "А", firstName: "А", isCompleted: false, notReminded: false),
-            WeekSegment(id: UUID(), startMinute: 17 * 60, endMinute: 18 * 60, initials: "Б", firstName: "Б", isCompleted: false, notReminded: false)
-        ], isDayOff: false)
-        let bounds = WeekBoard.slotBounds(startMinute: 13 * 60, day: day, hours: 8...20, now: now)
-        XCTAssertEqual(bounds, (11 * 60)...(17 * 60))
-
-        // 13:00–14:00 → тягнемо вниз на 3 год → до 17:00 (не далі за наступний запис)
-        let down = WeekBoard.stretched(start: 13 * 60, minutes: 60, dragMinutes: 200, bounds: bounds)
-        XCTAssertEqual(down.start, 13 * 60)
-        XCTAssertEqual(down.minutes, 4 * 60)
-
-        // Угору на 45 хв → 12:15–14:00
-        let up = WeekBoard.stretched(start: 13 * 60, minutes: 60, dragMinutes: -45, bounds: bounds)
-        XCTAssertEqual(up.start, 12 * 60 + 15)
-        XCTAssertEqual(up.minutes, 105)
-
-        // Угору далеко — не раніше кінця попереднього запису
-        XCTAssertEqual(WeekBoard.stretched(start: 13 * 60, minutes: 60, dragMinutes: -500, bounds: bounds).start, 11 * 60)
-
-        // Сьогодні — не раніше «зараз» (12:00 → округлено до 12:00)
+        // Сьогодні проміжок починається не раніше «зараз»
         let today = WeekDay(day: F.date(2026, 11, 25, 0), segments: [], isDayOff: false)
-        XCTAssertEqual(WeekBoard.slotBounds(startMinute: 14 * 60, day: today, hours: 8...20, now: now).lowerBound, 12 * 60)
+        XCTAssertEqual(WeekBoard.freeGap(atMinute: 9 * 60, day: today, hours: 8...20, now: now)?.lower, 12 * 60)
     }
-}
 
-
-@MainActor
-final class WeekSlotHandlesTests: XCTestCase {
-
-    func testHandlesMoveOnlyTheirEdge() {
-        let bounds = (11 * 60)...(17 * 60)
-        // 13:00–14:00: низ до 17:00, потім низ назад до 15:00 — можна поправляти скільки завгодно
-        var slot = WeekBoard.resized(start: 13 * 60, minutes: 60, topDelta: 0, bottomDelta: 300, moveDelta: 0, bounds: bounds)
-        XCTAssertEqual(slot.start, 13 * 60); XCTAssertEqual(slot.minutes, 4 * 60)
-        slot = WeekBoard.resized(start: slot.start, minutes: slot.minutes, topDelta: 0, bottomDelta: -120, moveDelta: 0, bounds: bounds)
-        XCTAssertEqual(slot.start, 13 * 60); XCTAssertEqual(slot.minutes, 2 * 60)
-        // Верх — лише початок
-        slot = WeekBoard.resized(start: slot.start, minutes: slot.minutes, topDelta: -40, bottomDelta: 0, moveDelta: 0, bounds: bounds)
-        XCTAssertEqual(slot.start, 12 * 60 + 15); XCTAssertEqual(slot.minutes, 165)
-        // Пересунути цілим — тривалість та сама, не за межі
-        slot = WeekBoard.resized(start: slot.start, minutes: slot.minutes, topDelta: 0, bottomDelta: 0, moveDelta: 500, bounds: bounds)
-        XCTAssertEqual(slot.start + slot.minutes, 17 * 60); XCTAssertEqual(slot.minutes, 165)
-        // Не менше 15 хв
-        XCTAssertEqual(WeekBoard.resized(start: 13 * 60, minutes: 60, topDelta: 0, bottomDelta: -500, moveDelta: 0, bounds: bounds).minutes, 15)
+    func testLoad() {
+        let day = WeekDay(day: F.date(2026, 11, 26, 0), segments: [
+            WeekSegment(id: UUID(), startMinute: 9 * 60, endMinute: 12 * 60, initials: "А", firstName: "А", isCompleted: false, notReminded: false)
+        ], isDayOff: false)
+        XCTAssertEqual(day.load(hours: 8...20), 0.25, accuracy: 0.001)
     }
 }

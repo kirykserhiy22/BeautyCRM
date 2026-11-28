@@ -24,7 +24,7 @@ struct WeekBoardCard: View {
     private enum Selection: Equatable {
         case appointment(UUID)
         case day(Date)
-        case slot(Date, minutes: Int)
+        case gap(FreeGap)
     }
 
     @State private var weekOffset = 0
@@ -90,7 +90,7 @@ struct WeekBoardCard: View {
             // Картка запису — повністю на екрані; довгий список дня — від початку
             let anchor: UnitPoint?
             switch newValue {
-            case .appointment: anchor = .bottom
+            case .appointment, .gap: anchor = .bottom
             case .day: anchor = .center
             default: anchor = nil
             }
@@ -203,15 +203,15 @@ struct WeekBoardCard: View {
 
                 // Свічка дня — суцільний градієнт у фірмових тонах; вихідний — блідий
                 Capsule(style: .continuous)
-                    .fill(WeekPalette.candle)
+                    .fill(WeekPalette.candle(load: day.load(hours: hours)))
                     .opacity(day.isDayOff ? 0.3 : 1)
                     .contentShape(Rectangle())
                     .onTapGesture { location in
                         let total = (hours.upperBound - hours.lowerBound) * 60
                         let minute = hours.lowerBound * 60 + Int(location.y / candleHeight * CGFloat(total))
                         withAnimation(.easeOut(duration: 0.15)) {
-                            if let slot = WeekBoard.freeSlot(atMinute: minute, day: day, hours: hours) {
-                                selection = .slot(slot.start, minutes: slot.minutes)
+                            if let gap = WeekBoard.freeGap(atMinute: minute, day: day, hours: hours, calendar: calendar) {
+                                selection = .gap(gap)
                             } else {
                                 selection = .day(day.day)
                             }
@@ -228,8 +228,8 @@ struct WeekBoardCard: View {
                     segmentView(segment, hours: hours, width: geometry.size.width)
                 }
 
-                if case let .slot(date, minutes) = selection, calendar.isDate(date, inSameDayAs: day.day) {
-                    slotView(date: date, minutes: minutes, day: day, hours: hours, width: geometry.size.width)
+                if case let .gap(gap) = selection, calendar.isDate(gap.day, inSameDayAs: day.day) {
+                    gapView(gap, hours: hours, width: geometry.size.width)
                 }
 
                 if isToday {
@@ -307,25 +307,34 @@ struct WeekBoardCard: View {
     }
 
 
-    // «+»: фіксований проміжок до години (не залазить на сусідні записи); тап — записати
-    private func slotView(date: Date, minutes: Int, day: WeekDay, hours: ClosedRange<Int>, width: CGFloat) -> some View {
-        let parts = calendar.dateComponents([.hour, .minute], from: date)
-        let start = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
-        let top = y(minute: start, hours: hours)
-        let height = max(y(minute: start + minutes, hours: hours) - top - 2, 22)
+    // Вільний проміжок пунктиром і вибраний у ньому запис «+»; тап по «+» — форма запису
+    private func gapView(_ gap: FreeGap, hours: ClosedRange<Int>, width: CGFloat) -> some View {
+        let gapTop = y(minute: gap.lower, hours: hours)
+        let gapHeight = max(y(minute: gap.upper, hours: hours) - gapTop - 2, 22)
+        let top = y(minute: gap.start, hours: hours)
+        let height = max(y(minute: gap.start + gap.minutes, hours: hours) - top - 2, 22)
 
-        return Capsule(style: .continuous)
-            .strokeBorder(Color.white, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-            .background(Capsule(style: .continuous).fill(Color.white.opacity(0.35)))
-            .overlay(
-                Image(systemName: "plus")
-                    .font(.caption.bold())
-                    .foregroundColor(WeekPalette.glassText)
-            )
-            .frame(width: max(width - 6, 0), height: height)
-            .offset(y: top + 1)
-            .onTapGesture { newAppointment = NewAppointment(date: date, minutes: minutes) }
-            .accessibilityIdentifier("week.slot")
+        return ZStack(alignment: .top) {
+            Capsule(style: .continuous)
+                .strokeBorder(Color.white.opacity(0.9), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                .background(Capsule(style: .continuous).fill(Color.white.opacity(0.18)))
+                .frame(width: max(width - 2, 0), height: gapHeight)
+                .offset(y: gapTop + 1)
+                .allowsHitTesting(false)
+
+            Image(systemName: "plus")
+                .font(.caption.bold())
+                .foregroundColor(WeekPalette.glassText)
+                .frame(width: max(width - 6, 0), height: height)
+                .background(Capsule(style: .continuous).fill(Color.white.opacity(0.85)))
+                .offset(y: top + 1)
+                .onTapGesture { book(gap) }
+                .accessibilityIdentifier("week.slot")
+        }
+    }
+
+    private func book(_ gap: FreeGap) {
+        newAppointment = NewAppointment(date: gap.date(minute: gap.start, calendar: calendar), minutes: gap.minutes)
     }
 
     private var legend: some View {
@@ -397,17 +406,58 @@ struct WeekBoardCard: View {
             }
             .transition(.opacity)
 
-        case .slot(let date, let minutes):
-            let live = (date: date, minutes: minutes)
+        case .gap(let gap):
+            gapPanel(gap)
+                .transition(.opacity)
+
+        case nil:
+            EmptyView()
+        }
+    }
+
+    // Під блоком: скільки вільно, кнопки тривалості і «Записати»
+    private func gapPanel(_ gap: FreeGap) -> some View {
+        let duration: (Int) -> String = {
+            DurationText.text($0, locale: localization.locale, localized: localization.localizedString(for:))
+        }
+        let range: (Int, Int) -> String = { start, end in
+            AppFormatting.clock(gap.date(minute: start, calendar: calendar)) + "–"
+                + AppFormatting.clock(gap.date(minute: end, calendar: calendar))
+        }
+
+        return VStack(alignment: .leading, spacing: 12) {
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(format: localization.localizedString(for: "home.week.freeGap"),
+                            range(gap.lower, gap.upper), duration(gap.length)))
+                    .font(.headline)
+                    .foregroundColor(colors.textPrimary)
+                Text(AppFormatting.template("EEEEdMMMM", gap.day, locale: localization.locale))
+                    .font(.subheadline)
+                    .foregroundColor(colors.textSecondary)
+            }
+
+            if !gap.durationOptions.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(gap.durationOptions, id: \.self) { minutes in
+                            chip(duration(minutes), selected: !gap.isWhole && gap.minutes == minutes) {
+                                selection = .gap(gap.with(minutes: minutes))
+                            }
+                        }
+                        chip(localization.localizedString(for: "home.week.wholeGap"), selected: gap.isWhole) {
+                            selection = .gap(gap.whole)
+                        }
+                    }
+                }
+            }
+
             Button {
-                newAppointment = NewAppointment(date: live.date, minutes: live.minutes)
+                book(gap)
             } label: {
                 Label(
                     String(format: localization.localizedString(for: "home.week.bookAt"),
-                           AppFormatting.template("EEEdMMM", live.date, locale: localization.locale) + ", "
-                           + AppFormatting.clock(live.date) + "–"
-                           + AppFormatting.clock(live.date.addingTimeInterval(Double(live.minutes) * 60))
-                           + " · " + DurationText.text(live.minutes, locale: localization.locale, localized: localization.localizedString(for:))),
+                           range(gap.start, gap.start + gap.minutes) + " · " + duration(gap.minutes)),
                     systemImage: "plus.circle.fill"
                 )
                 .lineLimit(1)
@@ -419,11 +469,24 @@ struct WeekBoardCard: View {
                 .background(RoundedRectangle(cornerRadius: 16).fill(colors.buttonPrimary))
             }
             .accessibilityIdentifier("week.book")
-            .transition(.opacity)
-
-        case nil:
-            EmptyView()
         }
+        .padding()
+        .background(RoundedRectangle(cornerRadius: 18).fill(colors.card))
+    }
+
+    private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.15)) { action() }
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(selected ? .semibold : .regular))
+                .foregroundColor(selected ? colors.accent : colors.textPrimary)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(selected ? colors.accent.opacity(0.18) : colors.cardSecondary))
+                .overlay(Capsule().stroke(selected ? colors.accent : Color.clear, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -437,19 +500,22 @@ private struct NewAppointment: Identifiable {
 
 // Кольори тижневого блоку: градієнт свічки, текст на склі
 private enum WeekPalette {
-    // Свічка: світло-рожевий → вишневий → знову світлий (як «ліквід» у референсі)
-    static let candle = LinearGradient(
-        stops: [
-            .init(color: Color(red: 0.97, green: 0.84, blue: 0.89), location: 0),
-            .init(color: Color(red: 0.93, green: 0.58, blue: 0.69), location: 0.25),
-            .init(color: Color(red: 0.79, green: 0.31, blue: 0.47), location: 0.48),
-            .init(color: Color(red: 0.56, green: 0.17, blue: 0.32), location: 0.62),
-            .init(color: Color(red: 0.91, green: 0.65, blue: 0.75), location: 0.82),
-            .init(color: Color(red: 0.98, green: 0.92, blue: 0.94), location: 1)
-        ],
-        startPoint: .top,
-        endPoint: .bottom
-    )
+    // Свічка за завантаженням: вільний день світлий, щільний — глибокий вишневий
+    private static let light: [(Double, Double, Double)] = [(0.98, 0.92, 0.94), (0.96, 0.75, 0.82), (0.93, 0.58, 0.69)]
+    private static let dense: [(Double, Double, Double)] = [(0.93, 0.58, 0.69), (0.60, 0.21, 0.34), (0.29, 0.08, 0.16)]
+
+    static func candle(load: Double) -> LinearGradient {
+        // Пів дня записів — уже найтемніша свічка
+        let t = min(max(load / 0.6, 0), 1)
+        let colors = zip(light, dense).map { a, b in
+            Color(red: a.0 + (b.0 - a.0) * t, green: a.1 + (b.1 - a.1) * t, blue: a.2 + (b.2 - a.2) * t)
+        }
+        return LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
+    }
+
+    // Для легенди — середньо завантажений день
+    static let candle = candle(load: 0.3)
+
     static let glassText = Color(red: 0.29, green: 0.08, blue: 0.16)
     static let deep = Color(red: 0.45, green: 0.02, blue: 0.16)
 }

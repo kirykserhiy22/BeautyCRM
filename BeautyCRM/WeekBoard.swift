@@ -91,35 +91,45 @@ enum WeekBoard {
         return parts.compactMap { $0.first.map(String.init) }.joined().uppercased()
     }
 
-    // Час для «+»: округлено до 30 хв, не в минулому, тривалість до 60 хв і не залазить на наступний запис.
-    // nil — місце зайняте, у минулому або вільного часу менше 15 хв.
-    static func freeSlot(
+    // Вільний проміжок, куди торкнулись: від кінця попереднього запису (або початку рамки,
+    // або «зараз» сьогодні) до початку наступного (або кінця рамки). Проміжок до 2 год
+    // пропонуємо цілком, довший — годину від місця дотику (округлено до 30 хв).
+    // nil — місце зайняте, у минулому або вільно менше 15 хв.
+    static func freeGap(
         atMinute minute: Int,
         day: WeekDay,
         hours: ClosedRange<Int>,
         now: Date = Date(),
         calendar: Calendar = .current
-    ) -> (start: Date, minutes: Int)? {
+    ) -> FreeGap? {
 
-        let rounded = (minute / 30) * 30
-        let start = max(rounded, hours.lowerBound * 60)
-        let dayEnd = hours.upperBound * 60
-
-        guard start < dayEnd,
-              !day.segments.contains(where: { $0.startMinute <= start && $0.endMinute > start }) else {
+        let tapped = max(minute, hours.lowerBound * 60)
+        guard tapped < hours.upperBound * 60,
+              !day.segments.contains(where: { $0.startMinute <= tapped && $0.endMinute > tapped }) else {
             return nil
         }
 
-        let nextStart = day.segments.map(\.startMinute).filter { $0 > start }.min() ?? dayEnd
-        let minutes = min(60, nextStart - start)
+        var lower = day.segments.map(\.endMinute).filter { $0 <= tapped }.max() ?? hours.lowerBound * 60
+        lower = max(lower, hours.lowerBound * 60)
+        let upper = min(
+            day.segments.map(\.startMinute).filter { $0 > tapped }.min() ?? hours.upperBound * 60,
+            hours.upperBound * 60
+        )
 
-        guard minutes >= 15,
-              let date = calendar.date(byAdding: .minute, value: start, to: calendar.startOfDay(for: day.day)),
-              date >= now else {
+        let dayStart = calendar.startOfDay(for: day.day)
+        if calendar.isDate(day.day, inSameDayAs: now) {
+            let parts = calendar.dateComponents([.hour, .minute], from: now)
+            let nowMinute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+            lower = max(lower, Int((Double(nowMinute) / 15).rounded(.up)) * 15)
+        } else if dayStart < now {
             return nil
         }
 
-        return (date, minutes)
+        guard upper - lower >= 15 else { return nil }
+
+        let anchor = min(max((tapped / 30) * 30, lower), upper - 15)
+        let gap = FreeGap(day: dayStart, lower: lower, upper: upper, anchor: anchor, start: anchor, minutes: 0)
+        return gap.length <= 120 ? gap.whole : gap.with(minutes: 60)
     }
 
     // Межі, до яких можна розтягнути «+»: від кінця попереднього запису (або початку рамки,
@@ -182,5 +192,53 @@ enum WeekBoard {
         newStart = min(max(newStart + step(topDelta), bounds.lowerBound), newEnd - 15)
         newEnd = max(min(newEnd + step(bottomDelta), bounds.upperBound), newStart + 15)
         return (newStart, newEnd - newStart)
+    }
+}
+
+
+// Вільний проміжок між записами і вибраний у ньому шматок (хвилини від 00:00)
+struct FreeGap: Equatable {
+    let day: Date
+    let lower: Int
+    let upper: Int
+    // Куди торкнулись (округлено) — звідси починається коротший запис
+    let anchor: Int
+    var start: Int
+    var minutes: Int
+
+    var length: Int { upper - lower }
+    var isWhole: Bool { start == lower && minutes == length }
+
+    // Увесь проміжок
+    var whole: FreeGap {
+        FreeGap(day: day, lower: lower, upper: upper, anchor: anchor, start: lower, minutes: length)
+    }
+
+    // Запис заданої тривалості від місця дотику; не виходить за проміжок
+    func with(minutes requested: Int) -> FreeGap {
+        guard requested < length else { return whole }
+        let start = min(max(anchor, lower), upper - requested)
+        return FreeGap(day: day, lower: lower, upper: upper, anchor: anchor, start: start, minutes: requested)
+    }
+
+    // Кнопки тривалості: 30 хв – 2 год, коротші за проміжок
+    var durationOptions: [Int] {
+        [30, 60, 90, 120].filter { $0 < length }
+    }
+
+    func date(minute: Int, calendar: Calendar = .current) -> Date {
+        calendar.date(byAdding: .minute, value: minute, to: day) ?? day
+    }
+
+}
+
+
+extension WeekDay {
+    // Частка зайнятого часу в рамці годин: 0…1 — від неї залежить колір свічки
+    func load(hours: ClosedRange<Int>) -> Double {
+        let total = Double((hours.upperBound - hours.lowerBound) * 60)
+        guard total > 0 else { return 0 }
+        let busy = segments.reduce(0) { $0 + max(0, $1.endMinute - $1.startMinute) }
+        return min(Double(busy) / total, 1)
     }
 }

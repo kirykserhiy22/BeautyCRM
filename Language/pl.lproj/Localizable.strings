@@ -674,3 +674,5 @@
 "home.week.notReminded" = "Bez przypomnienia";
 "home.week.dayEmpty" = "Brak wizyt — dotknij wolnego miejsca w dniu, aby zapisać.";
 "home.week.bookAt" = "Zapisz na %@";
+"home.week.freeGap" = "Wolne %@ · %@";
+"home.week.wholeGap" = "Cała przerwa";
