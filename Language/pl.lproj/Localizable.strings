@@ -665,3 +665,12 @@
 "clients.section.all" = "Wszystkie klientki";
 "clients.when.today" = "Dziś";
 "clients.when.tomorrow" = "Jutro";
+
+// Тиждень на Головній
+"home.week.previous" = "Poprzedni tydzień";
+"home.week.next" = "Następny tydzień";
+"home.week.planned" = "Zaplanowane";
+"home.week.completed" = "Zakończone";
+"home.week.notReminded" = "Bez przypomnienia";
+"home.week.dayEmpty" = "Brak wizyt — dotknij wolnego miejsca w dniu, aby zapisać.";
+"home.week.bookAt" = "Zapisz na %@";

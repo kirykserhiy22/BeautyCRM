@@ -666,3 +666,12 @@
 "clients.section.all" = "Všechny klientky";
 "clients.when.today" = "Dnes";
 "clients.when.tomorrow" = "Zítra";
+
+// Тиждень на Головній
+"home.week.previous" = "Předchozí týden";
+"home.week.next" = "Další týden";
+"home.week.planned" = "Plánováno";
+"home.week.completed" = "Dokončeno";
+"home.week.notReminded" = "Bez připomenutí";
+"home.week.dayEmpty" = "Žádné termíny — klepni na volné místo ve dni a objednej.";
+"home.week.bookAt" = "Objednat na %@";

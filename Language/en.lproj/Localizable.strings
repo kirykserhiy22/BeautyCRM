@@ -665,3 +665,12 @@
 "clients.section.all" = "All clients";
 "clients.when.today" = "Today";
 "clients.when.tomorrow" = "Tomorrow";
+
+// Тиждень на Головній
+"home.week.previous" = "Previous week";
+"home.week.next" = "Next week";
+"home.week.planned" = "Planned";
+"home.week.completed" = "Completed";
+"home.week.notReminded" = "Not reminded";
+"home.week.dayEmpty" = "No appointments — tap a free spot in the day to book.";
+"home.week.bookAt" = "Book for %@";

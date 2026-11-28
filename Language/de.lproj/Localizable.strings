@@ -665,3 +665,12 @@
 "clients.section.all" = "Alle Kundinnen";
 "clients.when.today" = "Heute";
 "clients.when.tomorrow" = "Morgen";
+
+// Тиждень на Головній
+"home.week.previous" = "Vorherige Woche";
+"home.week.next" = "Nächste Woche";
+"home.week.planned" = "Geplant";
+"home.week.completed" = "Erledigt";
+"home.week.notReminded" = "Nicht erinnert";
+"home.week.dayEmpty" = "Keine Termine – tippe auf eine freie Stelle im Tag, um zu buchen.";
+"home.week.bookAt" = "Termin für %@";

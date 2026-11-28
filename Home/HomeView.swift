@@ -109,9 +109,14 @@ struct HomeView: View {
 
                             QuickActionsSection()
 
-                            if !todayAppointments.isEmpty {
-                                scheduleSection
-                            }
+                            // Тиждень у свічках — видно завжди: можна записати прямо з Головної
+                            WeekBoardCard(
+                                appointments: userAppointments,
+                                dayOffKeys: Set(dayOffs.filter { $0.userID == appState.session.userID }.map(\.dayKey)),
+                                workingHours: .workingHours(
+                                    profiles.first { $0.authUserID == appState.session.userID }
+                                )
+                            )
 
                             // Усі записи: знайти старий запис, виправити суму чи оформити повернення
                             NavigationLink {
