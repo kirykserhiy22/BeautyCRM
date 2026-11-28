@@ -6,9 +6,11 @@
 //
 import SwiftUI
 
+// Шапка Головної: сьогоднішня дата і скільки записів уже виконано
 struct HomeHeaderView: View {
 
-    let firstName: String
+    let totalToday: Int
+    let completedToday: Int
 
     @EnvironmentObject var theme: ThemeManager
     @EnvironmentObject var localization: LocalizationManager
@@ -18,43 +20,35 @@ struct HomeHeaderView: View {
 
     var body: some View {
 
-        VStack(alignment: .leading, spacing: 6) {
-
-            Text(title)
-                .font(.title.bold())
-                .foregroundColor(colors.textPrimary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
+        HStack(alignment: .firstTextBaseline) {
 
             Text(formattedDate)
+                .font(.title2.bold())
+                .foregroundColor(colors.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+
+            Spacer(minLength: 8)
+
+            if totalToday > 0 {
+                Text(
+                    String(
+                        format: localization.localizedString(for: "home.progress"),
+                        locale: localization.locale,
+                        completedToday,
+                        totalToday
+                    )
+                )
                 .font(.subheadline)
                 .foregroundColor(colors.textSecondary)
+                .lineLimit(1)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // Без імені (старий профіль) — просто назва додатку
-    private var title: String {
-
-        let name = firstName.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        guard !name.isEmpty else {
-            return Constants.appName
-        }
-
-        let hour = Calendar.current.component(.hour, from: Date())
-
-        return String(
-            format: localization.localizedString(for: HomeTiming.greetingKey(hour: hour)),
-            locale: localization.locale,
-            name
-        )
-    }
-
     private var formattedDate: String {
-        AppFormatting.homeDate(
-            Date(),
-            locale: localization.locale
-        )
+        let text = AppFormatting.homeDate(Date(), locale: localization.locale)
+        return text.prefix(1).uppercased() + text.dropFirst()
     }
 }

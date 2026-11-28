@@ -182,8 +182,10 @@ struct WeekBoardCard: View {
         return GeometryReader { geometry in
             ZStack(alignment: .top) {
 
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(colors.cardSecondary.opacity(0.6))
+                // Свічка дня — суцільний градієнт у фірмових тонах; вихідний — блідий
+                Capsule(style: .continuous)
+                    .fill(WeekPalette.candle)
+                    .opacity(day.isDayOff ? 0.3 : 1)
                     .contentShape(Rectangle())
                     .onTapGesture { location in
                         let total = (hours.upperBound - hours.lowerBound) * 60
@@ -199,7 +201,7 @@ struct WeekBoardCard: View {
 
                 if day.isDayOff {
                     DayOffHatch(color: colors.textMuted.opacity(0.35))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .clipShape(Capsule(style: .continuous))
                         .allowsHitTesting(false)
                 }
 
@@ -231,7 +233,8 @@ struct WeekBoardCard: View {
         }
         .frame(height: candleHeight)
         .overlay(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
+            Capsule(style: .continuous)
+                .inset(by: -3)
                 .stroke(
                     isSelectedDay ? colors.accent : (isToday ? colors.textMuted : Color.clear),
                     style: StrokeStyle(lineWidth: isSelectedDay ? 1.5 : 1, dash: isSelectedDay ? [] : [4, 3])
@@ -246,32 +249,31 @@ struct WeekBoardCard: View {
         let isSelected = selection == .appointment(segment.id)
         let time = String(format: "%d:%02d", segment.startMinute / 60, segment.startMinute % 60)
 
-        return VStack(alignment: .leading, spacing: 0) {
+        // Запис — скляна капсула поверх свічки (Liquid Glass на iOS 26, імітація — на старших)
+        return VStack(spacing: 0) {
             Text(segment.firstName)
                 .font(.system(size: 10, weight: .semibold))
                 .lineLimit(1)
-            if height >= 28 {
+                .minimumScaleFactor(0.7)
+            if height >= 30 {
                 Text(time)
-                    .font(.system(size: 9))
-                    .opacity(0.85)
+                    .font(.system(size: 9, weight: .medium))
+                    .opacity(0.8)
             }
         }
-        .foregroundColor(.white)
-        .padding(.horizontal, 3)
-        .padding(.top, 2)
-        .frame(width: max(width - 2, 0), height: height, alignment: .topLeading)
-        .background(
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(segmentGradient(completed: segment.isCompleted))
-        )
+        .foregroundColor(WeekPalette.glassText)
+        .padding(.horizontal, 2)
+        .frame(width: max(width - 6, 0), height: height)
+        .modifier(GlassCapsule())
+        .opacity(segment.isCompleted ? 0.55 : 1)
         .overlay(alignment: .topTrailing) {
             if segment.notReminded {
-                Circle().fill(colors.warning).frame(width: 6, height: 6).padding(2)
+                Circle().fill(colors.warning).frame(width: 6, height: 6).padding(.top, 3).padding(.trailing, 4)
             }
         }
         .overlay(
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .stroke(isSelected ? colors.textPrimary : Color.clear, lineWidth: 2)
+            Capsule(style: .continuous)
+                .stroke(isSelected ? WeekPalette.deep : Color.clear, lineWidth: 2)
         )
         .offset(y: top + 1)
         .onTapGesture {
@@ -293,30 +295,24 @@ struct WeekBoardCard: View {
         let top = y(minute: start, hours: hours)
         let height = max(y(minute: start + minutes, hours: hours) - top - 2, 22)
 
-        return RoundedRectangle(cornerRadius: 6, style: .continuous)
-            .strokeBorder(colors.accent, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-            .background(RoundedRectangle(cornerRadius: 6).fill(colors.accent.opacity(0.16)))
+        return Capsule(style: .continuous)
+            .strokeBorder(Color.white, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+            .background(Capsule(style: .continuous).fill(Color.white.opacity(0.35)))
             .overlay(
                 Image(systemName: "plus")
                     .font(.caption.bold())
-                    .foregroundColor(colors.accent)
+                    .foregroundColor(WeekPalette.glassText)
             )
-            .frame(width: max(width - 2, 0), height: height)
+            .frame(width: max(width - 6, 0), height: height)
             .offset(y: top + 1)
             .onTapGesture { newAppointment = NewAppointment(date: date, minutes: minutes) }
             .accessibilityIdentifier("week.slot")
     }
 
-    private func segmentGradient(completed: Bool) -> LinearGradient {
-        completed
-            ? LinearGradient(colors: [WeekPalette.mutedTop, WeekPalette.mutedBottom], startPoint: .top, endPoint: .bottom)
-            : LinearGradient(colors: [WeekPalette.top, WeekPalette.middle, WeekPalette.bottom], startPoint: .top, endPoint: .bottom)
-    }
-
     private var legend: some View {
         HStack(spacing: 12) {
-            legendItem(WeekPalette.middle, "home.week.planned")
-            legendItem(WeekPalette.mutedTop, "home.week.completed")
+            legendItem(opacity: 1, "home.week.planned")
+            legendItem(opacity: 0.55, "home.week.completed")
             HStack(spacing: 4) {
                 Circle().fill(colors.warning).frame(width: 7, height: 7)
                 Text(localization.localizedString(for: "home.week.notReminded"))
@@ -337,9 +333,11 @@ struct WeekBoardCard: View {
         .minimumScaleFactor(0.8)
     }
 
-    private func legendItem(_ color: Color, _ key: String) -> some View {
+    private func legendItem(opacity: Double, _ key: String) -> some View {
         HStack(spacing: 4) {
-            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 9, height: 9)
+            Capsule().fill(WeekPalette.candle).frame(width: 9, height: 12)
+                .overlay(Capsule().fill(Color.white.opacity(0.6)).padding(2))
+                .opacity(opacity)
             Text(localization.localizedString(for: key))
                 .font(.caption2)
                 .foregroundColor(colors.textSecondary)
@@ -418,14 +416,23 @@ private struct NewAppointment: Identifiable {
 }
 
 
-// Кольори свічок: вишневий градієнт для запланованих, приглушений — для завершених
+// Кольори тижневого блоку: градієнт свічки, текст на склі
 private enum WeekPalette {
-    static let top = Color(red: 1.0, green: 0.55, blue: 0.68)
-    static let middle = Color(red: 0.96, green: 0.20, blue: 0.42)
-    static let bottom = Color(red: 0.62, green: 0.05, blue: 0.24)
+    // Свічка: світло-рожевий → вишневий → знову світлий (як «ліквід» у референсі)
+    static let candle = LinearGradient(
+        stops: [
+            .init(color: Color(red: 0.97, green: 0.84, blue: 0.89), location: 0),
+            .init(color: Color(red: 0.93, green: 0.58, blue: 0.69), location: 0.25),
+            .init(color: Color(red: 0.79, green: 0.31, blue: 0.47), location: 0.48),
+            .init(color: Color(red: 0.56, green: 0.17, blue: 0.32), location: 0.62),
+            .init(color: Color(red: 0.91, green: 0.65, blue: 0.75), location: 0.82),
+            .init(color: Color(red: 0.98, green: 0.92, blue: 0.94), location: 1)
+        ],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+    static let glassText = Color(red: 0.29, green: 0.08, blue: 0.16)
     static let deep = Color(red: 0.45, green: 0.02, blue: 0.16)
-    static let mutedTop = Color(red: 0.70, green: 0.42, blue: 0.52)
-    static let mutedBottom = Color(red: 0.42, green: 0.18, blue: 0.28)
 }
 
 
@@ -442,6 +449,31 @@ private struct DayOffHatch: View {
                 x += 9
             }
             context.stroke(path, with: .color(color), lineWidth: 1.5)
+        }
+    }
+}
+
+
+// Скляна капсула запису: справжній Liquid Glass на iOS 26, на iOS 17–18 — матове скло з відблиском
+private struct GlassCapsule: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+                .glassEffect(.regular.tint(Color.white.opacity(0.35)), in: Capsule(style: .continuous))
+        } else {
+            content
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .overlay(
+                            Capsule(style: .continuous).fill(
+                                LinearGradient(colors: [Color.white.opacity(0.55), Color.white.opacity(0.15)],
+                                               startPoint: .top, endPoint: .bottom)
+                            )
+                        )
+                        .overlay(Capsule(style: .continuous).stroke(Color.white.opacity(0.8), lineWidth: 1))
+                        .shadow(color: WeekPalette.deep.opacity(0.25), radius: 3, y: 1)
+                )
         }
     }
 }

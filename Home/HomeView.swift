@@ -31,10 +31,6 @@ struct HomeView: View {
     @Query(filter: #Predicate<Client> { $0.deletedAt == nil })
     private var clients: [Client]
 
-    private var firstName: String {
-        profiles.first { $0.authUserID == appState.session.userID }?.firstName ?? ""
-    }
-
     private var userAppointments: [Appointment] {
 
         guard let userID = appState.session.userID else {
@@ -63,12 +59,15 @@ struct HomeView: View {
                     spacing: 20
                 ) {
 
-                    HomeHeaderView(firstName: firstName)
+                    HomeHeaderView(
+                        totalToday: todayAppointments.count,
+                        completedToday: completedToday
+                    )
 
                     // Раз на 30 секунд оновлює «через 40 хв» і стан запису
                     TimelineView(.periodic(from: .now, by: 30)) { _ in
 
-                        VStack(alignment: .leading, spacing: 20) {
+                        VStack(alignment: .leading, spacing: 12) {
 
                             if let dashboardAppointment {
 
@@ -95,19 +94,10 @@ struct HomeView: View {
                                 DashboardMessageCard(message: "home.noPlanned")
                             }
 
-                            if !todayAppointments.isEmpty {
-                                TodayStatsCard(
-                                    totalAppointments: todayAppointments.count,
-                                    completedAppointments: completedToday
-                                )
-                            }
-
                             // Скасовані «Перенести пізніше» — записати першими
                             if !rescheduleWaiting.isEmpty {
                                 RescheduleBanner(count: rescheduleWaiting.count)
                             }
-
-                            QuickActionsSection()
 
                             // Тиждень у свічках — видно завжди: можна записати прямо з Головної
                             WeekBoardCard(
@@ -117,6 +107,8 @@ struct HomeView: View {
                                     profiles.first { $0.authUserID == appState.session.userID }
                                 )
                             )
+
+                            QuickActionsSection()
 
                             // Усі записи: знайти старий запис, виправити суму чи оформити повернення
                             NavigationLink {
