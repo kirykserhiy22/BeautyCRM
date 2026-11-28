@@ -29,6 +29,8 @@ struct WeekBoardCard: View {
     @State private var weekOffset = 0
     @State private var selection: Selection?
     @State private var newAppointmentDate: Date?
+    // Розгорнутий запис у списку дня
+    @State private var expandedInDay: UUID?
 
     private let candleHeight: CGFloat = 330
     private let hoursWidth: CGFloat = 24
@@ -129,6 +131,7 @@ struct WeekBoardCard: View {
                 Button {
                     withAnimation(.easeOut(duration: 0.15)) {
                         selection = isSelected ? nil : .day(day.day)
+                        expandedInDay = nil
                     }
                 } label: {
                     VStack(spacing: 1) {
@@ -300,7 +303,18 @@ struct WeekBoardCard: View {
                     .font(.caption2)
                     .foregroundColor(colors.textSecondary)
             }
+            HStack(spacing: 4) {
+                DayOffHatch(color: colors.textMuted)
+                    .frame(width: 9, height: 9)
+                    .clipShape(RoundedRectangle(cornerRadius: 2))
+                    .overlay(RoundedRectangle(cornerRadius: 2).stroke(colors.textMuted.opacity(0.6), lineWidth: 0.6))
+                Text(localization.localizedString(for: "home.rhythm.dayOffLegend"))
+                    .font(.caption2)
+                    .foregroundColor(colors.textSecondary)
+            }
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
 
     private func legendItem(_ color: Color, _ key: String) -> some View {
@@ -341,7 +355,7 @@ struct WeekBoardCard: View {
                         .foregroundColor(colors.textSecondary)
                 }
                 ForEach(ofDay) { appointment in
-                    AppointmentRow(appt: appointment, expandedAppointmentID: .constant(nil))
+                    AppointmentRow(appt: appointment, expandedAppointmentID: $expandedInDay)
                 }
             }
             .transition(.opacity)
