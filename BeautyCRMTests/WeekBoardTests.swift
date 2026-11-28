@@ -43,8 +43,8 @@ final class WeekBoardTests: XCTestCase {
     func testFreeSlot() {
         let now = F.date(2026, 11, 25, 12)
         let day = WeekDay(day: F.date(2026, 11, 26, 0), segments: [
-            WeekSegment(id: UUID(), startMinute: 9 * 60, endMinute: 11 * 60, initials: "А", isCompleted: false, notReminded: false),
-            WeekSegment(id: UUID(), startMinute: 15 * 60 + 30, endMinute: 17 * 60, initials: "Б", isCompleted: false, notReminded: false)
+            WeekSegment(id: UUID(), startMinute: 9 * 60, endMinute: 11 * 60, initials: "А", firstName: "А", isCompleted: false, notReminded: false),
+            WeekSegment(id: UUID(), startMinute: 15 * 60 + 30, endMinute: 17 * 60, initials: "Б", firstName: "Б", isCompleted: false, notReminded: false)
         ], isDayOff: false)
 
         let slot = WeekBoard.freeSlot(atMinute: 13 * 60 + 10, day: day, hours: 8...20, now: now)
@@ -67,8 +67,8 @@ final class WeekSlotStretchTests: XCTestCase {
     func testStretchWithinNeighbours() {
         let now = F.date(2026, 11, 25, 12)
         let day = WeekDay(day: F.date(2026, 11, 26, 0), segments: [
-            WeekSegment(id: UUID(), startMinute: 9 * 60, endMinute: 11 * 60, initials: "А", isCompleted: false, notReminded: false),
-            WeekSegment(id: UUID(), startMinute: 17 * 60, endMinute: 18 * 60, initials: "Б", isCompleted: false, notReminded: false)
+            WeekSegment(id: UUID(), startMinute: 9 * 60, endMinute: 11 * 60, initials: "А", firstName: "А", isCompleted: false, notReminded: false),
+            WeekSegment(id: UUID(), startMinute: 17 * 60, endMinute: 18 * 60, initials: "Б", firstName: "Б", isCompleted: false, notReminded: false)
         ], isDayOff: false)
         let bounds = WeekBoard.slotBounds(startMinute: 13 * 60, day: day, hours: 8...20, now: now)
         XCTAssertEqual(bounds, (11 * 60)...(17 * 60))
@@ -89,5 +89,27 @@ final class WeekSlotStretchTests: XCTestCase {
         // Сьогодні — не раніше «зараз» (12:00 → округлено до 12:00)
         let today = WeekDay(day: F.date(2026, 11, 25, 0), segments: [], isDayOff: false)
         XCTAssertEqual(WeekBoard.slotBounds(startMinute: 14 * 60, day: today, hours: 8...20, now: now).lowerBound, 12 * 60)
+    }
+}
+
+
+@MainActor
+final class WeekSlotHandlesTests: XCTestCase {
+
+    func testHandlesMoveOnlyTheirEdge() {
+        let bounds = (11 * 60)...(17 * 60)
+        // 13:00–14:00: низ до 17:00, потім низ назад до 15:00 — можна поправляти скільки завгодно
+        var slot = WeekBoard.resized(start: 13 * 60, minutes: 60, topDelta: 0, bottomDelta: 300, moveDelta: 0, bounds: bounds)
+        XCTAssertEqual(slot.start, 13 * 60); XCTAssertEqual(slot.minutes, 4 * 60)
+        slot = WeekBoard.resized(start: slot.start, minutes: slot.minutes, topDelta: 0, bottomDelta: -120, moveDelta: 0, bounds: bounds)
+        XCTAssertEqual(slot.start, 13 * 60); XCTAssertEqual(slot.minutes, 2 * 60)
+        // Верх — лише початок
+        slot = WeekBoard.resized(start: slot.start, minutes: slot.minutes, topDelta: -40, bottomDelta: 0, moveDelta: 0, bounds: bounds)
+        XCTAssertEqual(slot.start, 12 * 60 + 15); XCTAssertEqual(slot.minutes, 165)
+        // Пересунути цілим — тривалість та сама, не за межі
+        slot = WeekBoard.resized(start: slot.start, minutes: slot.minutes, topDelta: 0, bottomDelta: 0, moveDelta: 500, bounds: bounds)
+        XCTAssertEqual(slot.start + slot.minutes, 17 * 60); XCTAssertEqual(slot.minutes, 165)
+        // Не менше 15 хв
+        XCTAssertEqual(WeekBoard.resized(start: 13 * 60, minutes: 60, topDelta: 0, bottomDelta: -500, moveDelta: 0, bounds: bounds).minutes, 15)
     }
 }

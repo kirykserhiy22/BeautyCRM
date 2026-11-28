@@ -15,6 +15,8 @@ struct WeekSegment: Identifiable, Equatable {
     let startMinute: Int
     let endMinute: Int
     let initials: String
+    // Ім'я для блоку в сітці («Олена»)
+    let firstName: String
     let isCompleted: Bool
     // Заплановано, але клієнтці ще не надіслано нагадування
     let notReminded: Bool
@@ -62,6 +64,7 @@ enum WeekBoard {
                         startMinute: startMinute,
                         endMinute: min(startMinute + appointment.duration, 24 * 60),
                         initials: initials(appointment.clientName),
+                        firstName: String(appointment.clientName.split(separator: " ").first ?? ""),
                         isCompleted: appointment.status == .completed,
                         notReminded: appointment.status == .active
                             && appointment.clientReminderSentAt == nil
@@ -156,5 +159,28 @@ enum WeekBoard {
             let newStart = max(start + delta, bounds.lowerBound)
             return (newStart, start + minutes - newStart)
         }
+    }
+
+    // Дві ручки, як у «Календарі» iPhone: верхня рухає лише початок, нижня — лише кінець,
+    // тяга за середину пересуває весь проміжок. Крок 15 хв, щонайменше 15 хв, у межах `bounds`.
+    static func resized(
+        start: Int,
+        minutes: Int,
+        topDelta: Int,
+        bottomDelta: Int,
+        moveDelta: Int,
+        bounds: ClosedRange<Int>
+    ) -> (start: Int, minutes: Int) {
+        func step(_ value: Int) -> Int { Int((Double(value) / 15).rounded()) * 15 }
+        var newStart = start
+        var newEnd = start + minutes
+        if moveDelta != 0 {
+            let shift = min(max(step(moveDelta), bounds.lowerBound - start), bounds.upperBound - newEnd)
+            newStart += shift
+            newEnd += shift
+        }
+        newStart = min(max(newStart + step(topDelta), bounds.lowerBound), newEnd - 15)
+        newEnd = max(min(newEnd + step(bottomDelta), bounds.upperBound), newStart + 15)
+        return (newStart, newEnd - newStart)
     }
 }

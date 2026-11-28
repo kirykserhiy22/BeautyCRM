@@ -30,11 +30,14 @@ struct WeekBoardCard: View {
     @State private var selection: Selection?
     @State private var newAppointment: NewAppointment?
     // Поки тягнуть «+»: зсув пальця в хвилинах
-    @State private var slotDrag: Int = 0
+    // Поки тягнуть ручку «+»: зсуви в хвилинах
+    @State private var dragTop = 0
+    @State private var dragBottom = 0
+    @State private var dragMove = 0
     // Розгорнутий запис у списку дня
     @State private var expandedInDay: UUID?
 
-    private let candleHeight: CGFloat = 330
+    private let candleHeight: CGFloat = 380
     private let hoursWidth: CGFloat = 24
 
     private var colors: ThemeColors {
@@ -60,7 +63,7 @@ struct WeekBoardCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 header(days)
                 dayNumbers(days)
-                HStack(alignment: .top, spacing: 5) {
+                HStack(alignment: .top, spacing: 3) {
                     hourLabels(hours)
                     ForEach(days) { day in
                         candle(day, hours: hours)
@@ -163,13 +166,18 @@ struct WeekBoardCard: View {
     }
 
 
-    // MARK: - CANDLE
+    // MARK: - DAY COLUMN
 
     private func y(minute: Int, hours: ClosedRange<Int>) -> CGFloat {
         let total = CGFloat((hours.upperBound - hours.lowerBound) * 60)
         return CGFloat(minute - hours.lowerBound * 60) / total * candleHeight
     }
 
+    private var minutesPerPoint: Double {
+        Double(12 * 60) / Double(candleHeight)
+    }
+
+    // Колонка дня: прямокутні блоки з іменем і часом, вільні проміжки пунктиром
     private func candle(_ day: WeekDay, hours: ClosedRange<Int>) -> some View {
 
         let isToday = calendar.isDateInToday(day.day)
@@ -178,23 +186,25 @@ struct WeekBoardCard: View {
         return GeometryReader { geometry in
             ZStack(alignment: .top) {
 
-                // Порожнє місце: тап → «+»
-                Color.clear
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(colors.cardSecondary.opacity(0.6))
                     .contentShape(Rectangle())
                     .onTapGesture { location in
                         let total = (hours.upperBound - hours.lowerBound) * 60
                         let minute = hours.lowerBound * 60 + Int(location.y / candleHeight * CGFloat(total))
-                        if let slot = WeekBoard.freeSlot(atMinute: minute, day: day, hours: hours) {
-                            withAnimation(.easeOut(duration: 0.15)) {
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            resetDrag()
+                            if let slot = WeekBoard.freeSlot(atMinute: minute, day: day, hours: hours) {
                                 selection = .slot(slot.start, minutes: slot.minutes)
+                            } else {
+                                selection = .day(day.day)
                             }
-                        } else {
-                            withAnimation(.easeOut(duration: 0.15)) { selection = .day(day.day) }
                         }
                     }
 
                 if day.isDayOff {
                     DayOffHatch(color: colors.textMuted.opacity(0.35))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                         .allowsHitTesting(false)
                 }
 
@@ -222,52 +232,47 @@ struct WeekBoardCard: View {
             }
         }
         .frame(height: candleHeight)
-        .clipShape(Capsule(style: .continuous))
         .overlay(
-            Capsule(style: .continuous)
-                .stroke(isToday || isSelectedDay ? colors.accent : colors.divider, lineWidth: isToday || isSelectedDay ? 2 : 1.2)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .stroke(isToday || isSelectedDay ? colors.accent : Color.clear, lineWidth: 1.5)
         )
         .frame(maxWidth: .infinity)
     }
 
     private func segmentView(_ segment: WeekSegment, hours: ClosedRange<Int>, width: CGFloat) -> some View {
         let top = y(minute: segment.startMinute, hours: hours)
-        let height = max(y(minute: segment.endMinute, hours: hours) - top - 2, 16)
+        let height = max(y(minute: segment.endMinute, hours: hours) - top - 2, 14)
         let isSelected = selection == .appointment(segment.id)
+        let time = String(format: "%d:%02d", segment.startMinute / 60, segment.startMinute % 60)
 
-        return ZStack(alignment: .topTrailing) {
-            Capsule(style: .continuous)
-                .fill(segmentGradient(completed: segment.isCompleted))
-                // Легкий відблиск зверху — «скляна» капсула, як на рендері
-                .overlay(
-                    Capsule(style: .continuous)
-                        .fill(LinearGradient(colors: [Color.white.opacity(0.35), Color.white.opacity(0)],
-                                             startPoint: .top, endPoint: .center))
-                        .padding(2)
-                )
-                .overlay(
-                    Capsule(style: .continuous)
-                        .stroke(isSelected ? colors.textPrimary : Color.white.opacity(0.12), lineWidth: isSelected ? 2 : 0.8)
-                )
-
-            if height >= 22 {
-                Text(segment.initials)
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundColor(WeekPalette.bottom)
-                    .frame(width: 20, height: 20)
-                    .background(Circle().fill(Color.white.opacity(0.92)))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-
-            if segment.notReminded {
-                Circle()
-                    .fill(colors.warning)
-                    .frame(width: 6, height: 6)
-                    .padding(4)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(segment.firstName)
+                .font(.system(size: 10, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            if height >= 28 {
+                Text(time)
+                    .font(.system(size: 9))
+                    .opacity(0.85)
             }
         }
-        .frame(width: max(width - 6, 0), height: height)
-        .shadow(color: WeekPalette.deep.opacity(segment.isCompleted ? 0 : 0.35), radius: 4, y: 2)
+        .foregroundColor(.white)
+        .padding(.horizontal, 3)
+        .padding(.top, 2)
+        .frame(width: max(width - 2, 0), height: height, alignment: .topLeading)
+        .background(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(segmentGradient(completed: segment.isCompleted))
+        )
+        .overlay(alignment: .topTrailing) {
+            if segment.notReminded {
+                Circle().fill(colors.warning).frame(width: 6, height: 6).padding(2)
+            }
+        }
+        .overlay(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .stroke(isSelected ? colors.textPrimary : Color.clear, lineWidth: 2)
+        )
         .offset(y: top + 1)
         .onTapGesture {
             withAnimation(.easeOut(duration: 0.15)) {
@@ -275,58 +280,83 @@ struct WeekBoardCard: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(segment.initials)
+        .accessibilityLabel("\(segment.firstName), \(time)")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("week.segment")
     }
 
-    // «+»: тап — записати; потягнути вниз/угору — розтягнути проміжок (крок 15 хв)
-    private func slotView(date: Date, minutes: Int, day: WeekDay, hours: ClosedRange<Int>, width: CGFloat) -> some View {
-        let parts = calendar.dateComponents([.hour, .minute], from: date)
-        let baseStart = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
-        let bounds = WeekBoard.slotBounds(startMinute: baseStart, day: day, hours: hours)
-        let live = WeekBoard.stretched(start: baseStart, minutes: minutes, dragMinutes: slotDrag, bounds: bounds)
-        let top = y(minute: live.start, hours: hours)
-        let height = max(y(minute: live.start + live.minutes, hours: hours) - top - 2, 22)
-        let minutesPerPoint = Double((hours.upperBound - hours.lowerBound) * 60) / Double(candleHeight)
+    private func resetDrag() {
+        dragTop = 0; dragBottom = 0; dragMove = 0
+    }
 
-        return Capsule(style: .continuous)
-            .strokeBorder(colors.accent, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-            .background(Capsule(style: .continuous).fill(colors.accent.opacity(0.14)))
-            .overlay(
-                VStack(spacing: 2) {
+    // Проміжок «+» з урахуванням ручок, які зараз тягнуть
+    private func liveSlot(date: Date, minutes: Int, day: WeekDay, hours: ClosedRange<Int>) -> (start: Int, minutes: Int, bounds: ClosedRange<Int>) {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        let base = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        let bounds = WeekBoard.slotBounds(startMinute: base, day: day, hours: hours)
+        let live = WeekBoard.resized(start: base, minutes: minutes, topDelta: dragTop, bottomDelta: dragBottom, moveDelta: dragMove, bounds: bounds)
+        return (live.start, live.minutes, bounds)
+    }
+
+    // «+»: тап — записати; верхня ручка — початок, нижня — кінець, середина — пересунути
+    private func slotView(date: Date, minutes: Int, day: WeekDay, hours: ClosedRange<Int>, width: CGFloat) -> some View {
+        let live = liveSlot(date: date, minutes: minutes, day: day, hours: hours)
+        let top = y(minute: live.start, hours: hours)
+        let height = max(y(minute: live.start + live.minutes, hours: hours) - top - 2, 26)
+
+        func commit() {
+            if let start = calendar.date(byAdding: .minute, value: live.start, to: calendar.startOfDay(for: day.day)) {
+                selection = .slot(start, minutes: live.minutes)
+            }
+            resetDrag()
+        }
+
+        func handle(_ edge: VerticalEdge) -> some View {
+            Capsule()
+                .fill(colors.accent)
+                .frame(width: 22, height: 6)
+                .frame(maxWidth: .infinity)
+                .frame(height: 22)
+                .contentShape(Rectangle())
+                .highPriorityGesture(
+                    DragGesture(minimumDistance: 1)
+                        .onChanged { value in
+                            let delta = Int(Double(value.translation.height) * Double((hours.upperBound - hours.lowerBound) * 60) / Double(candleHeight))
+                            if edge == .top { dragTop = delta } else { dragBottom = delta }
+                        }
+                        .onEnded { _ in commit() }
+                )
+        }
+
+        return ZStack {
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .strokeBorder(colors.accent, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                .background(RoundedRectangle(cornerRadius: 6).fill(colors.accent.opacity(0.16)))
+                .overlay(
                     Image(systemName: "plus")
                         .font(.caption.bold())
-                    if height >= 44 {
-                        Image(systemName: "arrow.up.and.down")
-                            .font(.system(size: 8, weight: .bold))
-                            .opacity(0.7)
-                    }
-                }
-                .foregroundColor(colors.accent)
-            )
-            .frame(width: max(width - 6, 0), height: height)
-            .offset(y: top + 1)
-            .highPriorityGesture(
-                DragGesture(minimumDistance: 3)
-                    .onChanged { value in
-                        let next = Int(Double(value.translation.height) * minutesPerPoint)
-                        if WeekBoard.stretched(start: baseStart, minutes: minutes, dragMinutes: next, bounds: bounds)
-                            != WeekBoard.stretched(start: baseStart, minutes: minutes, dragMinutes: slotDrag, bounds: bounds) {
-                            UISelectionFeedbackGenerator().selectionChanged()
+                        .foregroundColor(colors.accent)
+                )
+                .contentShape(Rectangle())
+                .highPriorityGesture(
+                    DragGesture(minimumDistance: 4)
+                        .onChanged { value in
+                            dragMove = Int(Double(value.translation.height) * Double((hours.upperBound - hours.lowerBound) * 60) / Double(candleHeight))
                         }
-                        slotDrag = next
-                    }
-                    .onEnded { _ in
-                        let result = WeekBoard.stretched(start: baseStart, minutes: minutes, dragMinutes: slotDrag, bounds: bounds)
-                        if let start = calendar.date(byAdding: .minute, value: result.start, to: calendar.startOfDay(for: day.day)) {
-                            selection = .slot(start, minutes: result.minutes)
-                        }
-                        slotDrag = 0
-                    }
-            )
-            .onTapGesture { newAppointment = NewAppointment(date: date, minutes: minutes) }
-            .accessibilityIdentifier("week.slot")
+                        .onEnded { _ in commit() }
+                )
+                .onTapGesture { newAppointment = NewAppointment(date: date, minutes: minutes) }
+
+            VStack {
+                handle(.top).offset(y: -11)
+                Spacer()
+                handle(.bottom).offset(y: 11)
+            }
+        }
+        .frame(width: max(width - 2, 0), height: height)
+        .offset(y: top + 1)
+        .onChange(of: live.minutes + live.start) { UISelectionFeedbackGenerator().selectionChanged() }
+        .accessibilityIdentifier("week.slot")
     }
 
     private func segmentGradient(completed: Bool) -> LinearGradient {
@@ -369,20 +399,6 @@ struct WeekBoardCard: View {
     }
 
 
-    // Проміжок «+» з урахуванням того, що його зараз тягнуть (для підпису кнопки)
-    private func liveSlot(date: Date, minutes: Int, days: [WeekDay]) -> (date: Date, minutes: Int) {
-        guard slotDrag != 0, let day = days.first(where: { calendar.isDate($0.day, inSameDayAs: date) }) else {
-            return (date, minutes)
-        }
-        let hours = WeekBoard.hourRange(days: days, workingHours: workingHours)
-        let parts = calendar.dateComponents([.hour, .minute], from: date)
-        let base = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
-        let bounds = WeekBoard.slotBounds(startMinute: base, day: day, hours: hours)
-        let result = WeekBoard.stretched(start: base, minutes: minutes, dragMinutes: slotDrag, bounds: bounds)
-        let start = calendar.date(byAdding: .minute, value: result.start, to: calendar.startOfDay(for: day.day)) ?? date
-        return (start, result.minutes)
-    }
-
     // MARK: - DETAILS UNDER THE BLOCK
 
     @ViewBuilder
@@ -417,7 +433,11 @@ struct WeekBoardCard: View {
             .transition(.opacity)
 
         case .slot(let date, let minutes):
-            let live = liveSlot(date: date, minutes: minutes, days: days)
+            let hours = WeekBoard.hourRange(days: days, workingHours: workingHours)
+            let day = days.first { calendar.isDate($0.day, inSameDayAs: date) }
+            let slot = day.map { liveSlot(date: date, minutes: minutes, day: $0, hours: hours) }
+            let liveDate = slot.flatMap { calendar.date(byAdding: .minute, value: $0.start, to: calendar.startOfDay(for: date)) } ?? date
+            let live = (date: liveDate, minutes: slot?.minutes ?? minutes)
             Button {
                 newAppointment = NewAppointment(date: live.date, minutes: live.minutes)
             } label: {
