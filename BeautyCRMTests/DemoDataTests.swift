@@ -42,8 +42,9 @@ final class DemoDataTests: XCTestCase {
 
         let snapshot = DemoData.load(userID: "demo-test", profession: .nailArtist, context: context)
         XCTAssertTrue(DemoStore.isActive(userID: "demo-test"))
-        XCTAssertEqual(snapshot.clients.count, 8)
-        XCTAssertGreaterThan(snapshot.appointments.count, 20)
+        XCTAssertTrue((60...120).contains(snapshot.clients.count), "\(snapshot.clients.count)")
+        XCTAssertGreaterThan(snapshot.appointments.count, 500)
+        XCTAssertGreaterThan(snapshot.dayOffs.count, 10)
 
         let appointments = try context.fetch(FetchDescriptor<Appointment>())
         XCTAssertTrue(appointments.contains { $0.status == .completed })
@@ -56,6 +57,8 @@ final class DemoDataTests: XCTestCase {
         XCTAssertTrue(try context.fetch(FetchDescriptor<Appointment>()).isEmpty)
         XCTAssertTrue(try context.fetch(FetchDescriptor<Service>()).isEmpty)
         XCTAssertTrue(try context.fetch(FetchDescriptor<DayOff>()).isEmpty)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<AppointmentServiceItem>()).isEmpty)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<Expense>()).isEmpty)
     }
 }
 

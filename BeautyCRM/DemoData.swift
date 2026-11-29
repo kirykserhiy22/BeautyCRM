@@ -2,7 +2,7 @@
 //  DemoData.swift
 //  BeautyCRM
 //
-//  «Пісочниця» для нового майстра: демо-клієнтки, записи за пів року, фото й вихідний —
+//  «Пісочниця» для нового майстра: демо-клієнтки, рік записів (DemoYear), фото й вихідні —
 //  окремий набір під кожну спеціалізацію (перукар, нігті, вії й брови). Усі люди вигадані,
 //  фото — AI-рендери з BeautyCRM/DemoPhotos. Без Instagram/Telegram (вигадані ніки бувають чиїмись
 //  справжніми сторінками); телефони — з діапазону +44 7700 900xxx, який Ofcom резервує для вигаданих номерів.
@@ -203,7 +203,7 @@ struct DemoContent {
 
 enum DemoData {
 
-    // Заповнити демо: послуги, клієнтки, записи за пів року і цей тиждень, фото, вихідний
+    // Заповнити демо: послуги, ~90 клієнток, рік записів і 4 тижні наперед, вихідні, витрати, фото
     @discardableResult
     static func load(
         userID: String,
@@ -229,100 +229,66 @@ enum DemoData {
             return (service, item)
         }
 
-        // Клієнтки: «з нами» від 1 до 8 місяців
-        let clients: [Client] = content.clients.enumerated().map { index, item in
-            let client = Client(userID: userID, name: item.name, phone: item.phone, instagram: item.instagram, notes: item.notes)
-            client.createdAt = calendar.date(byAdding: .month, value: -(8 - index), to: now) ?? now
+        // Рік роботи: клієнтки, записи, вихідні — див. DemoYear
+        let plan = DemoYear.plan(content: content, profession: profession, now: now, calendar: calendar)
+
+        let clients: [Client] = plan.clients.map { item in
+            let client = Client(userID: userID, name: item.name, phone: item.phone, notes: item.notes)
+            client.createdAt = item.createdAt
             context.insert(client)
             snapshot.clients.append(client.id)
             return client
         }
 
         let today = calendar.startOfDay(for: now)
+        var upcoming: Appointment?
+        let coreClients = Set(clients.prefix(content.clients.count).map(\.id))
 
-        func at(_ dayOffset: Int, _ hour: Int, _ minute: Int = 0) -> Date {
-            let day = calendar.date(byAdding: .day, value: dayOffset, to: today) ?? today
-            return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
-        }
-
-        @discardableResult
-        func book(
-            _ client: Client,
-            _ start: Date,
-            _ picked: [(Service, DemoContent.DemoService)],
-            paidExtra: Decimal = 0,
-            notes: String? = nil,
-            status: AppointmentStatus = .active
-        ) -> Appointment {
-            let minutes = picked.reduce(0) { $0 + $1.1.minutes }
+        for visit in plan.visits {
+            let client = clients[visit.client]
             let appointment = Appointment(
                 userID: userID, clientID: client.id, clientName: client.name,
-                startDate: start, duration: minutes, notes: notes
+                startDate: visit.start, duration: visit.minutes, notes: visit.note
             )
-            appointment.services = picked.map {
-                AppointmentServiceItem(serviceID: $0.0.id, serviceName: $0.0.name, plannedPrice: $0.1.price ?? $0.1.typicalPrice)
+            appointment.createdAt = min(visit.start, max(client.createdAt, visit.start.addingTimeInterval(-21 * 86_400)))
+            appointment.services = visit.services.map {
+                let service = services[$0.index].0
+                return AppointmentServiceItem(serviceID: service.id, serviceName: service.name, plannedPrice: $0.price)
             }
             context.insert(appointment)
             snapshot.appointments.append(appointment.id)
 
-            switch status {
+            let end = visit.start.addingTimeInterval(Double(visit.minutes) * 60)
+            switch visit.status {
             case .completed:
                 var prices: [UUID: Decimal] = [:]
                 for item in appointment.services { prices[item.serviceID] = item.plannedPrice }
                 if let first = appointment.services.first {
-                    prices[first.serviceID] = first.plannedPrice + paidExtra
+                    prices[first.serviceID] = first.plannedPrice + visit.extra
                 }
                 AppointmentEngine.complete(appointment: appointment, finalServicePrices: prices)
-                appointment.completedAt = start.addingTimeInterval(Double(minutes) * 60)
+                appointment.completedAt = end
+                if let refund = visit.refund {
+                    _ = AppointmentEngine.refund(appointment: appointment, amount: refund.amount, reason: refund.reason,
+                                             now: end.addingTimeInterval(86_400))
+                }
             case .cancelled:
                 AppointmentEngine.cancel(appointment: appointment)
             default:
-                break
-            }
-            return appointment
-        }
-
-        let s = services
-        func pick(_ indexes: Int...) -> [(Service, DemoContent.DemoService)] {
-            indexes.compactMap { s.indices.contains($0) ? s[$0] : nil }
-        }
-
-        // Постійна клієнтка: та сама послуга кожні ~5 тижнів — для «Записати так само» й історії
-        for (round, weeksAgo) in [5, 10, 15, 20, 25].enumerated() {
-            book(clients[0], at(-weeksAgo * 7, 10), pick(1), paidExtra: Decimal(round % 2 * 5),
-                 notes: content.visitNotes[round % content.visitNotes.count], status: .completed)
-        }
-
-        // Решта — різні послуги за пів року (для аналітики)
-        let rotations: [[Int]] = [[0, 5], [2], [0], [3], [1, 4], [4]]
-        for monthsAgo in 1...6 {
-            for (index, client) in clients.dropFirst().enumerated() where (index + monthsAgo) % 3 != 0 {
-                let base = calendar.date(byAdding: .month, value: -monthsAgo, to: today) ?? today
-                let day = calendar.date(byAdding: .day, value: index * 3 - 9, to: base) ?? base
-                let start = calendar.date(bySettingHour: 9 + index % 8, minute: 0, second: 0, of: day) ?? day
-                let picked = rotations[(index + monthsAgo) % rotations.count].compactMap { s.indices.contains($0) ? s[$0] : nil }
-                book(client, start, picked, paidExtra: Decimal(index % 3 * 5),
-                     notes: index % 2 == 0 ? content.visitNotes[index % content.visitNotes.count] : nil,
-                     status: .completed)
+                if upcoming == nil, visit.start > now, coreClients.contains(client.id) {
+                    upcoming = appointment
+                }
             }
         }
 
-        // Цей тиждень: минуле завершене, попереду заплановане, одне скасоване
-        book(clients[1], at(-2, 10), pick(0, 5), status: .completed)
-        book(clients[2], at(-1, 12), pick(2), paidExtra: 10, status: .completed)
-        book(clients[4], at(-1, 17), pick(0), status: .cancelled)
-        let upcoming = book(clients[3], at(1, 10), pick(1, 4), notes: content.visitNotes[1])
-        book(clients[5], at(1, 15), pick(0))
-        book(clients[6], at(2, 11), pick(3))
-        book(clients[7], at(2, 16), pick(5))
-        book(clients[0], at(4, 10), pick(1), notes: content.visitNotes[0])
+        // Вихідні й відпустки
+        for day in plan.dayOffs {
+            let dayOff = DayOff(userID: userID, date: day, calendar: calendar)
+            context.insert(dayOff)
+            snapshot.dayOffs.append(dayOff.id)
+        }
 
-        // Вихідний через три дні
-        let dayOff = DayOff(userID: userID, date: at(3, 0))
-        context.insert(dayOff)
-        snapshot.dayOffs.append(dayOff.id)
-
-        // Витрати за пів року: оренда щомісяця, матеріали, навчання, реклама — щоб було видно прибуток
+        // Витрати за рік: оренда щомісяця, матеріали, навчання, реклама — щоб було видно прибуток
         var expenseIDs: [UUID] = []
         func spend(_ monthsAgo: Int, day: Int, _ amount: Decimal, _ title: String, _ category: ExpenseCategory) {
             let month = calendar.date(byAdding: .month, value: -monthsAgo, to: today) ?? today
@@ -343,14 +309,16 @@ enum DemoData {
         case .lashBrowArtist:
             names = ("Оренда кабінету", "Вії та клей", "Патчі, мікробраші", "Курс з ламінування", "Пінцети")
         }
-        for monthsAgo in 0..<6 {
-            spend(monthsAgo, day: 1, 400, names.place, .rent)
-            spend(monthsAgo, day: 8, 85 + Decimal(monthsAgo * 5), names.main, .materials)
+        for monthsAgo in 0..<12 {
+            spend(monthsAgo, day: 1, monthsAgo < 7 ? 400 : 370, names.place, .rent)
+            spend(monthsAgo, day: 8, 85 + Decimal(monthsAgo % 6 * 5), names.main, .materials)
             spend(monthsAgo, day: 20, 30, names.small, .materials)
         }
-        spend(0, day: 3, 50, "Реклама в Instagram", .marketing)
+        for monthsAgo in [0, 4, 8] { spend(monthsAgo, day: 3, 50, "Реклама в Instagram", .marketing) }
         spend(1, day: 14, 120, names.course, .education)
+        spend(7, day: 18, 150, names.course, .education)
         spend(2, day: 11, 65, names.tool, .tools)
+        spend(9, day: 5, 40, names.tool, .tools)
         snapshot.expenses = expenseIDs
 
         context.saveReportingErrors()
@@ -378,7 +346,7 @@ enum DemoData {
                 ClientPhotoService.addPhoto(fileName: name, caption: single.caption, client: client, context: context)
             }
         }
-        if let referenceClient = clients.first(where: { $0.id == upcoming.clientID }) {
+        if let upcoming, let referenceClient = clients.first(where: { $0.id == upcoming.clientID }) {
             for reference in content.references {
                 if let name = file(reference) {
                     ClientPhotoService.addPhoto(fileName: name, kind: .reference, appointmentID: upcoming.id, client: referenceClient, context: context)
@@ -413,6 +381,8 @@ enum DemoData {
         }
 
         for appointment in (try? context.fetch(FetchDescriptor<Appointment>())) ?? [] where appointmentIDs.contains(appointment.id) {
+            // Послуги запису — окремі об'єкти: без цього лишилися б «сиротами» в базі
+            appointment.services.forEach { context.delete($0) }
             context.delete(appointment)
         }
         for service in (try? context.fetch(FetchDescriptor<Service>())) ?? [] where serviceIDs.contains(service.id) {
