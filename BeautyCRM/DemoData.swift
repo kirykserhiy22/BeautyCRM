@@ -296,7 +296,10 @@ enum DemoData {
         // Решта — різні послуги за пів року (для аналітики)
         let rotations: [[Int]] = [[0, 5], [2], [0], [3], [1, 4], [4]]
         for monthsAgo in 1...6 {
-            for (index, client) in clients.dropFirst().enumerated() where (index + monthsAgo) % 3 != 0 {
+            // Клієнтка без записів цього тижня востаннє була 4+ місяці тому — для «Давно не були»
+            let dormantIndexes: Set<Int> = [3]
+            for (index, client) in clients.dropFirst().enumerated()
+            where (index + monthsAgo) % 3 != 0 && !(dormantIndexes.contains(index) && monthsAgo < 4) {
                 let base = calendar.date(byAdding: .month, value: -monthsAgo, to: today) ?? today
                 let day = calendar.date(byAdding: .day, value: index * 3 - 9, to: base) ?? base
                 let start = calendar.date(bySettingHour: 9 + index % 8, minute: 0, second: 0, of: day) ?? day

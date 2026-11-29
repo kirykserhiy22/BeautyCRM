@@ -37,7 +37,9 @@ struct AnalyticsClientBase: Equatable {
     // Приходили двічі й більше
     let returning: Int
     // Останній візит понад `dormantDays` днів тому і нового запису немає
-    let dormant: Int
+    var dormant: Int { dormantClients.count }
+    // Хто саме: нещодавно «зниклі» зверху
+    let dormantClients: [AnalyticsDormantClient]
     // Найпостійніші за весь час
     let loyal: [AnalyticsClientItem]
 
@@ -48,9 +50,17 @@ struct AnalyticsClientBase: Equatable {
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.total == rhs.total && lhs.newThisMonth == rhs.newThisMonth && lhs.visited == rhs.visited
-            && lhs.returning == rhs.returning && lhs.dormant == rhs.dormant
+            && lhs.returning == rhs.returning && lhs.dormantClients == rhs.dormantClients
             && lhs.loyal.map(\.id) == rhs.loyal.map(\.id)
     }
+}
+
+
+// Клієнтка, що давно не була: для вікна «Давно не були»
+struct AnalyticsDormantClient: Identifiable, Equatable {
+    let id: UUID
+    let name: String
+    let lastVisit: Date
 }
 
 
@@ -162,14 +172,16 @@ enum AnalyticsInsights {
                 .map(\.clientID)
         )
         let border = calendar.date(byAdding: .day, value: -dormantDays, to: now) ?? now
-        let dormant = visitsByClient.filter { clientID, visits in
-            guard !upcoming.contains(clientID), let last = visits.map(\.startDate).max() else {
-                return false
-            }
-            return last < border
-        }.count
-
         let names = Dictionary(clients.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+
+        let dormant = visitsByClient
+            .compactMap { clientID, visits -> AnalyticsDormantClient? in
+                guard !upcoming.contains(clientID), let last = visits.map(\.startDate).max(), last < border else {
+                    return nil
+                }
+                return AnalyticsDormantClient(id: clientID, name: names[clientID] ?? "", lastVisit: last)
+            }
+            .sorted { ($0.lastVisit, $1.name) > ($1.lastVisit, $0.name) }
         let loyal = AnalyticsEngine.topClients(completed, clientNames: names)
             .filter { $0.visits >= 2 }
             .prefix(3)
@@ -179,7 +191,7 @@ enum AnalyticsInsights {
             newThisMonth: newThisMonth,
             visited: visited,
             returning: returning,
-            dormant: dormant,
+            dormantClients: dormant,
             loyal: Array(loyal)
         )
     }

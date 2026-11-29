@@ -44,6 +44,12 @@ final class DemoDataTests: XCTestCase {
         XCTAssertTrue(DemoStore.isActive(userID: "demo-test"))
         XCTAssertEqual(snapshot.clients.count, 8)
         XCTAssertGreaterThan(snapshot.appointments.count, 20)
+        XCTAssertFalse(snapshot.expenses?.isEmpty ?? true, "Демо показує витрати й прибуток")
+        let base = AnalyticsInsights.clientBase(
+            clients: try context.fetch(FetchDescriptor<Client>()),
+            appointments: try context.fetch(FetchDescriptor<Appointment>())
+        )
+        XCTAssertEqual(base.dormant, 1, "У демо є кого показати у «Давно не були»")
 
         let appointments = try context.fetch(FetchDescriptor<Appointment>())
         XCTAssertTrue(appointments.contains { $0.status == .completed })
@@ -56,6 +62,7 @@ final class DemoDataTests: XCTestCase {
         XCTAssertTrue(try context.fetch(FetchDescriptor<Appointment>()).isEmpty)
         XCTAssertTrue(try context.fetch(FetchDescriptor<Service>()).isEmpty)
         XCTAssertTrue(try context.fetch(FetchDescriptor<DayOff>()).isEmpty)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<Expense>()).isEmpty)
     }
 }
 

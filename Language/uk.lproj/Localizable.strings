@@ -739,3 +739,4 @@
 "expenses.title.placeholder.hair_stylist" = "Назва, напр. «Фарба й оксиди»";
 "expenses.title.placeholder.nail_artist" = "Назва, напр. «Гель-лаки й база»";
 "expenses.title.placeholder.lash_brow_artist" = "Назва, напр. «Вії та клей»";
+"analytics.dormant.lastVisit" = "Останній візит: %@";

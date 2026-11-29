@@ -738,3 +738,4 @@
 "expenses.title.placeholder.hair_stylist" = "Name, z. B. „Haarfarbe und Oxidant“";
 "expenses.title.placeholder.nail_artist" = "Name, z. B. „Gellack und Base“";
 "expenses.title.placeholder.lash_brow_artist" = "Name, z. B. „Wimpern und Kleber“";
+"analytics.dormant.lastVisit" = "Letzter Besuch: %@";
