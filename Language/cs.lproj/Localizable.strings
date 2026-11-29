@@ -691,3 +691,10 @@
 "week.summary.planned" = "Naplánováno: %d · Očekává se: %@";
 "week.summary.ahead" = "Pracovních dnů před vámi: %d · Volno: %@";
 "week.dayEmptyPast" = "Žádné termíny.";
+"day.earned" = "vyděláno";
+"day.clients" = "klientky";
+"day.inWork" = "v práci";
+"day.week" = "Tento týden: hotovo %d · %@";
+"day.tomorrowFirst" = "První v %@, %@ · termínů: %d";
+"day.tomorrowFree" = "Žádné termíny – čas si odpočinout.";
+"day.remind" = "Připomenout klientkám: %d";
