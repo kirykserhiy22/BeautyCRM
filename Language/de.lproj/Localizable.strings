@@ -684,3 +684,9 @@
 "appointment.outsideHours.title" = "Außerhalb der Arbeitszeit";
 "appointment.outsideHours.message" = "Deine Arbeitszeit ist %@. Trotzdem eintragen?";
 "appointment.outsideHours.confirm" = "Eintragen";
+"week.summary.title" = "Diese Woche";
+"week.summary.free" = "Die Woche ist frei";
+"week.summary.done" = "Erledigt: %d · Verdient: %@";
+"week.summary.planned" = "Geplant: %d · Erwartet: %@";
+"week.summary.ahead" = "Arbeitstage voraus: %d · Frei: %@";
+"week.dayEmptyPast" = "Keine Termine.";

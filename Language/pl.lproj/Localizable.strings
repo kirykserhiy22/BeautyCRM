@@ -684,3 +684,9 @@
 "appointment.outsideHours.title" = "Poza godzinami pracy";
 "appointment.outsideHours.message" = "Twoje godziny pracy to %@. Zapisać mimo to?";
 "appointment.outsideHours.confirm" = "Zapisz";
+"week.summary.title" = "Podsumowanie tygodnia";
+"week.summary.free" = "Tydzień jest wolny";
+"week.summary.done" = "Wykonane: %d · Zarobiono: %@";
+"week.summary.planned" = "Zaplanowane: %d · Oczekiwane: %@";
+"week.summary.ahead" = "Dni robocze przed Tobą: %d · Wolne: %@";
+"week.dayEmptyPast" = "Brak wizyt.";

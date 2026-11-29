@@ -685,3 +685,9 @@
 "appointment.outsideHours.title" = "Mimo pracovní dobu";
 "appointment.outsideHours.message" = "Vaše pracovní doba je %@. Přesto objednat?";
 "appointment.outsideHours.confirm" = "Objednat";
+"week.summary.title" = "Souhrn týdne";
+"week.summary.free" = "Týden je volný";
+"week.summary.done" = "Hotovo: %d · Vyděláno: %@";
+"week.summary.planned" = "Naplánováno: %d · Očekává se: %@";
+"week.summary.ahead" = "Pracovních dnů před vámi: %d · Volno: %@";
+"week.dayEmptyPast" = "Žádné termíny.";

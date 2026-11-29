@@ -685,3 +685,9 @@
 "appointment.outsideHours.title" = "Поза робочими годинами";
 "appointment.outsideHours.message" = "Ваші робочі години — %@. Все одно записати?";
 "appointment.outsideHours.confirm" = "Записати";
+"week.summary.title" = "Підсумок тижня";
+"week.summary.free" = "Тиждень вільний";
+"week.summary.done" = "Виконано записів: %d · Зароблено: %@";
+"week.summary.planned" = "Заплановано: %d · Очікується: %@";
+"week.summary.ahead" = "Робочих днів попереду: %d · Вільно: %@";
+"week.dayEmptyPast" = "Записів немає.";

@@ -97,4 +97,26 @@ final class WeekBoardTests: XCTestCase {
         XCTAssertTrue(AppointmentEngine.isOutsideWorkingHours(start: F.date(2026, 12, 1, 16), duration: 60, workingHours: hours), "Кінець після 16:30")
         XCTAssertEqual(hours.rangeText, "10:00–16:30")
     }
+
+    func testWeekSummary() {
+        let hours = DayTimeScale(startMinute: 10 * 60, endMinute: 16 * 60, isFlexible: true)
+        let now = F.date(2026, 12, 2, 8)
+        let past = WeekDay(day: F.date(2026, 12, 1, 0), segments: [
+            WeekSegment(id: UUID(), startMinute: 10 * 60, endMinute: 12 * 60, initials: "А", firstName: "А", isCompleted: true, notReminded: false)
+        ], isDayOff: false)
+        let today = WeekDay(day: F.date(2026, 12, 2, 0), segments: [
+            WeekSegment(id: UUID(), startMinute: 9 * 60, endMinute: 12 * 60, initials: "Б", firstName: "Б", isCompleted: false, notReminded: false)
+        ], isDayOff: false)
+        let off = WeekDay(day: F.date(2026, 12, 3, 0), segments: [], isDayOff: true)
+
+        let summary = WeekBoard.summary(days: [past, today, off], workingHours: hours, now: now)
+        XCTAssertEqual(summary, WeekSummary(completedCount: 1, plannedCount: 1, freeMinutes: 4 * 60, workingDaysAhead: 1, daysOff: 1, hasPast: true),
+                       "Вільно лише попереду і в робочих годинах: сьогодні 12–16")
+
+        // Тиждень уже минув: нічого попереду
+        let gone = WeekBoard.summary(days: [past], workingHours: hours, now: F.date(2026, 12, 9, 8))
+        XCTAssertEqual(gone.workingDaysAhead, 0)
+        XCTAssertEqual(gone.freeMinutes, 0)
+        XCTAssertTrue(gone.hasPast)
+    }
 }

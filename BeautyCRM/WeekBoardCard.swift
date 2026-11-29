@@ -24,6 +24,7 @@ struct WeekBoardCard: View {
 
     @EnvironmentObject var theme: ThemeManager
     @EnvironmentObject var localization: LocalizationManager
+    @EnvironmentObject var currency: CurrencyManager
 
     private enum Selection: Equatable {
         case appointment(UUID)
@@ -131,6 +132,76 @@ struct WeekBoardCard: View {
         withAnimation(.easeOut(duration: 0.2)) {
             selection = gap.map { .gap($0) }
         }
+    }
+
+    private func weekSummary(_ days: [WeekDay]) -> some View {
+        let summary = WeekBoard.summary(days: days, workingHours: workingHours, calendar: calendar)
+        let duration: (Int) -> String = {
+            DurationText.text($0, locale: localization.locale, localized: localization.localizedString(for:))
+        }
+        let start = days.first?.day ?? Date()
+        let end = calendar.date(byAdding: .day, value: 7, to: start) ?? start
+        let ofWeek = appointments.filter { $0.startDate >= start && $0.startDate < end }
+        let earned = ofWeek.filter { $0.status == .completed }.reduce(Decimal(0)) { $0 + ($1.netPrice ?? 0) }
+        let expected = ofWeek.filter { $0.status == .active }.reduce(Decimal(0)) { $0 + $1.totalPlannedPrice }
+        let hasFuture = summary.workingDaysAhead > 0
+        let isFree = hasFuture && summary.plannedCount == 0
+
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(localization.localizedString(for: isFree && !summary.hasPast ? "week.summary.free" : "week.summary.title"))
+                .font(.headline)
+                .foregroundColor(colors.textPrimary)
+
+            // Що вже зроблено (навіть 0 — щоб було видно, що тиждень порахований)
+            if summary.hasPast || summary.completedCount > 0 {
+                Text(String(format: localization.localizedString(for: "week.summary.done"),
+                            summary.completedCount, currency.format(earned)))
+                    .font(.subheadline)
+                    .foregroundColor(colors.textPrimary)
+            }
+
+            if summary.plannedCount > 0 {
+                Text(String(format: localization.localizedString(for: "week.summary.planned"),
+                            summary.plannedCount, currency.format(expected)))
+                    .font(.subheadline)
+                    .foregroundColor(colors.textPrimary)
+            }
+
+            if hasFuture {
+                Text(String(format: localization.localizedString(for: "week.summary.ahead"),
+                            summary.workingDaysAhead, duration(summary.freeMinutes)))
+                    .font(.subheadline)
+                    .foregroundColor(colors.textSecondary)
+            }
+
+            if isFree {
+                Button {
+                    newAppointment = NewAppointment(date: nextFreeStart(days), minutes: 60)
+                } label: {
+                    Label(localization.localizedString(for: "appointment.createButton"), systemImage: "plus.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(colors.buttonPrimary))
+                }
+                .padding(.top, 4)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(RoundedRectangle(cornerRadius: 18).fill(colors.card))
+        .transition(.opacity)
+    }
+
+    // Перше вільне місце цього тижня (або початок робочого дня завтра)
+    private func nextFreeStart(_ days: [WeekDay]) -> Date {
+        let hours = WeekBoard.hourRange(days: [], workingHours: workingHours)
+        if let first = WeekBoard.freeWindows(days: days, hours: hours, minimumMinutes: 30, calendar: calendar).first {
+            return first.date(minute: first.lower, calendar: calendar)
+        }
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date())) ?? Date()
+        return calendar.date(byAdding: .minute, value: workingHours.startMinute, to: tomorrow) ?? tomorrow
     }
 
     private func dayTimelineSection(_ day: Date, _ timeline: (Date) -> AnyView) -> some View {
@@ -487,7 +558,9 @@ struct WeekBoardCard: View {
                     .font(.headline)
                     .foregroundColor(colors.textPrimary)
                 if ofDay.isEmpty {
-                    Text(localization.localizedString(for: "home.week.dayEmpty"))
+                    Text(localization.localizedString(
+                        for: calendar.startOfDay(for: date) < calendar.startOfDay(for: Date()) ? "week.dayEmptyPast" : "home.week.dayEmpty"
+                    ))
                         .font(.subheadline)
                         .foregroundColor(colors.textSecondary)
                 }
@@ -502,7 +575,10 @@ struct WeekBoardCard: View {
                 .transition(.opacity)
 
         case nil:
-            EmptyView()
+            // У Календарі, поки день не вибраний, — підсумок тижня замість пустоти
+            if dayTimeline != nil {
+                weekSummary(days)
+            }
         }
     }
 

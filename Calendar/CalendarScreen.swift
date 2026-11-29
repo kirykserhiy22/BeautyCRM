@@ -82,14 +82,7 @@ struct CalendarScreen: View {
             
             VStack(spacing: 0) {
 
-                Picker("", selection: $mode) {
-                    Text(localization.localizedString(for: "calendar.mode.week")).tag(CalendarMode.week)
-                    Text(localization.localizedString(for: "calendar.mode.month")).tag(CalendarMode.month)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .padding(.bottom, 8)
-                .accessibilityIdentifier("calendar.mode")
+                header
 
                 if mode == .week {
                     weekContent
@@ -228,6 +221,46 @@ struct CalendarScreen: View {
         appState.openCalendarAsWeek = false
     }
 
+    // MARK: - HEADER
+
+    // Як на Головній: заголовок і фірмовий знак, під ними — невеликий перемикач
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(localization.localizedString(for: "tab.calendar"))
+                    .font(.title2.bold())
+                    .foregroundColor(colors.textPrimary)
+                Spacer()
+                BrandMarkView(letters: colors.textPrimary, brush: colors.accent, size: 40)
+            }
+            HStack(spacing: 2) {
+                modeButton(.week, "calendar.mode.week")
+                modeButton(.month, "calendar.mode.month")
+            }
+            .padding(3)
+            .background(Capsule().fill(colors.cardSecondary))
+            .accessibilityIdentifier("calendar.mode")
+        }
+        .padding(.horizontal)
+        .padding(.top, 8)
+        .padding(.bottom, 10)
+    }
+
+    private func modeButton(_ value: CalendarMode, _ key: String) -> some View {
+        let selected = mode == value
+        return Button {
+            withAnimation(.easeOut(duration: 0.15)) { mode = value }
+        } label: {
+            Text(localization.localizedString(for: key))
+                .font(.subheadline.weight(selected ? .semibold : .regular))
+                .foregroundColor(selected ? .white : colors.textPrimary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(selected ? colors.accent : Color.clear))
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: - WEEK
 
     private var weekContent: some View {
@@ -255,7 +288,9 @@ struct CalendarScreen: View {
                 && Calendar.current.isDate($0.startDate, inSameDayAs: day)
         }
         if ofDay.isEmpty {
-            Text(localization.localizedString(for: "home.week.dayEmpty"))
+            // Минулий день — просто «записів немає», без підказки записати
+            let isPast = Calendar.current.startOfDay(for: day) < Calendar.current.startOfDay(for: Date())
+            Text(localization.localizedString(for: isPast ? "week.dayEmptyPast" : "home.week.dayEmpty"))
                 .font(.subheadline)
                 .foregroundColor(colors.textSecondary)
         } else {

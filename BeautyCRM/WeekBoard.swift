@@ -182,6 +182,33 @@ enum WeekBoard {
         }
     }
 
+    // Підсумок тижня під сіткою: що вже виконано і що попереду. Вільний час рахуємо
+    // лише з сьогоднішнього дня (сьогодні — від «зараз») і в робочих годинах.
+    static func summary(
+        days: [WeekDay],
+        workingHours: DayTimeScale,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> WeekSummary {
+        let today = calendar.startOfDay(for: now)
+        let ahead = days.filter { calendar.startOfDay(for: $0.day) >= today }
+        let workAhead = ahead.filter { !$0.isDayOff }
+        let hours = (workingHours.startMinute / 60)...max(Int((Double(workingHours.endMinute) / 60).rounded(.up)), workingHours.startMinute / 60 + 1)
+        let windows = freeWindows(days: workAhead, hours: hours, now: now, minimumMinutes: 1, calendar: calendar)
+        let free = windows.reduce(0) { sum, window in
+            sum + max(0, min(window.upper, workingHours.endMinute) - max(window.lower, workingHours.startMinute))
+        }
+        let segments = days.flatMap(\.segments)
+        return WeekSummary(
+            completedCount: segments.filter(\.isCompleted).count,
+            plannedCount: segments.filter { !$0.isCompleted }.count,
+            freeMinutes: free,
+            workingDaysAhead: workAhead.count,
+            daysOff: days.filter(\.isDayOff).count,
+            hasPast: days.contains { calendar.startOfDay(for: $0.day) < today }
+        )
+    }
+
     // Межі, до яких можна розтягнути «+»: від кінця попереднього запису (або початку рамки,
     // або «зараз» сьогодні) до початку наступного (або кінця рамки). Хвилини від 00:00.
     static func slotBounds(
@@ -243,6 +270,17 @@ enum WeekBoard {
         newEnd = max(min(newEnd + step(bottomDelta), bounds.upperBound), newStart + 15)
         return (newStart, newEnd - newStart)
     }
+}
+
+
+struct WeekSummary: Equatable {
+    let completedCount: Int
+    let plannedCount: Int
+    let freeMinutes: Int
+    let workingDaysAhead: Int
+    let daysOff: Int
+    // Тиждень уже (частково) минув — показуємо «виконано / зароблено»
+    let hasPast: Bool
 }
 
 

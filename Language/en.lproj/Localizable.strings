@@ -684,3 +684,9 @@
 "appointment.outsideHours.title" = "Outside working hours";
 "appointment.outsideHours.message" = "Your working hours are %@. Book anyway?";
 "appointment.outsideHours.confirm" = "Book";
+"week.summary.title" = "This week";
+"week.summary.free" = "The week is free";
+"week.summary.done" = "Completed: %d · Earned: %@";
+"week.summary.planned" = "Planned: %d · Expected: %@";
+"week.summary.ahead" = "Working days ahead: %d · Free: %@";
+"week.dayEmptyPast" = "No appointments.";
