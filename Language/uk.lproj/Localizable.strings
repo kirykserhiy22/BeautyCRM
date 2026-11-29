@@ -666,3 +666,28 @@
 "clients.section.all" = "Усі клієнти";
 "clients.when.today" = "Сьогодні";
 "clients.when.tomorrow" = "Завтра";
+
+// Тиждень на Головній
+"home.week.previous" = "Попередній тиждень";
+"home.week.next" = "Наступний тиждень";
+"home.week.planned" = "Заплановано";
+"home.week.completed" = "Завершено";
+"home.week.notReminded" = "Не нагадали";
+"home.week.dayEmpty" = "Записів немає — натисніть на вільне місце у свічці, щоб записати.";
+"home.week.freeGap" = "Вільно %@ · %@";
+"home.windows.title" = "Вільні віконця";
+"home.windows.wholeDay" = "Весь день";
+"home.windows.none" = "На два тижні вперед вільних віконець немає.";
+"home.windows.emptyText" = "Тут буде ваш вільний час на цей і наступний тиждень — щоб одразу відповісти клієнтці, коли можна записатися. Почніть з першого запису.";
+"calendar.mode.week" = "Тиждень";
+"calendar.mode.month" = "Місяць";
+"clients.visitHistory" = "Історія візитів";
+"appointment.outsideHours.title" = "Поза робочими годинами";
+"appointment.outsideHours.message" = "Ваші робочі години — %@. Все одно записати?";
+"appointment.outsideHours.confirm" = "Записати";
+"week.summary.title" = "Підсумок тижня";
+"week.summary.free" = "Тиждень вільний";
+"week.summary.done" = "Виконано записів: %d · Зароблено: %@";
+"week.summary.planned" = "Заплановано: %d · Очікується: %@";
+"week.summary.ahead" = "Робочих днів попереду: %d · Вільно: %@";
+"week.dayEmptyPast" = "Записів немає.";

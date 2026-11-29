@@ -665,3 +665,28 @@
 "clients.section.all" = "All clients";
 "clients.when.today" = "Today";
 "clients.when.tomorrow" = "Tomorrow";
+
+// Тиждень на Головній
+"home.week.previous" = "Previous week";
+"home.week.next" = "Next week";
+"home.week.planned" = "Planned";
+"home.week.completed" = "Completed";
+"home.week.notReminded" = "Not reminded";
+"home.week.dayEmpty" = "No appointments — tap a free spot in the day to book.";
+"home.week.freeGap" = "Free %@ · %@";
+"home.windows.title" = "Free slots";
+"home.windows.wholeDay" = "All day";
+"home.windows.none" = "No free slots in the next two weeks.";
+"home.windows.emptyText" = "Your free time for this week and next will show up here, so you can tell a client right away when they can book. Start with your first appointment.";
+"calendar.mode.week" = "Week";
+"calendar.mode.month" = "Month";
+"clients.visitHistory" = "Visit history";
+"appointment.outsideHours.title" = "Outside working hours";
+"appointment.outsideHours.message" = "Your working hours are %@. Book anyway?";
+"appointment.outsideHours.confirm" = "Book";
+"week.summary.title" = "This week";
+"week.summary.free" = "The week is free";
+"week.summary.done" = "Completed: %d · Earned: %@";
+"week.summary.planned" = "Planned: %d · Expected: %@";
+"week.summary.ahead" = "Working days ahead: %d · Free: %@";
+"week.dayEmptyPast" = "No appointments.";

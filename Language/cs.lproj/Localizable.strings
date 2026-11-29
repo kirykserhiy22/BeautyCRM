@@ -666,3 +666,28 @@
 "clients.section.all" = "Všechny klientky";
 "clients.when.today" = "Dnes";
 "clients.when.tomorrow" = "Zítra";
+
+// Тиждень на Головній
+"home.week.previous" = "Předchozí týden";
+"home.week.next" = "Další týden";
+"home.week.planned" = "Plánováno";
+"home.week.completed" = "Dokončeno";
+"home.week.notReminded" = "Bez připomenutí";
+"home.week.dayEmpty" = "Žádné termíny — klepni na volné místo ve dni a objednej.";
+"home.week.freeGap" = "Volno %@ · %@";
+"home.windows.title" = "Volné termíny";
+"home.windows.wholeDay" = "Celý den";
+"home.windows.none" = "V příštích dvou týdnech nejsou volné termíny.";
+"home.windows.emptyText" = "Tady uvidíte svůj volný čas na tento a příští týden – klientce hned řeknete, kdy se může objednat. Začněte prvním termínem.";
+"calendar.mode.week" = "Týden";
+"calendar.mode.month" = "Měsíc";
+"clients.visitHistory" = "Historie návštěv";
+"appointment.outsideHours.title" = "Mimo pracovní dobu";
+"appointment.outsideHours.message" = "Vaše pracovní doba je %@. Přesto objednat?";
+"appointment.outsideHours.confirm" = "Objednat";
+"week.summary.title" = "Souhrn týdne";
+"week.summary.free" = "Týden je volný";
+"week.summary.done" = "Hotovo: %d · Vyděláno: %@";
+"week.summary.planned" = "Naplánováno: %d · Očekává se: %@";
+"week.summary.ahead" = "Pracovních dnů před vámi: %d · Volno: %@";
+"week.dayEmptyPast" = "Žádné termíny.";

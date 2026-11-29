@@ -84,6 +84,7 @@ final class TimelineMoveModel: ObservableObject {
     func cancelSwap() {
         pendingSwap = nil
     }
+    
 
     func confirmSwap(
         existing: [Appointment],

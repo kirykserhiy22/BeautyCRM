@@ -17,6 +17,8 @@ final class AppState: ObservableObject {
 
     // День, який треба відкрити в Календарі («Переглянути» в «Ритмі місяця»). Календар відкриває його й скидає
     @Published var openCalendarDay: Date?
+    // Відкрити Календар саме на тижневій сітці (з «Вільних віконець» на Головній)
+    @Published var openCalendarAsWeek = false
 
     init() {
         session = SessionManager()

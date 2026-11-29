@@ -54,6 +54,9 @@ struct SettingsView: View {
 
                 VStack(alignment: .leading, spacing: 8) {
 
+                    TabHeader(title: localization.localizedString(for: "settings.title"))
+                        .padding(.bottom, 8)
+
                     masterCard
                         .padding(.bottom, 8)
 
@@ -156,6 +159,8 @@ struct SettingsView: View {
             }
             .background(colors.background)
             .navigationTitle(localization.localizedString(for: "settings.title"))
+            // Заголовок малює TabHeader — однаковий на всіх вкладках
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showDeleteAccount) {
                 DeleteAccountView()
             }

@@ -665,3 +665,28 @@
 "clients.section.all" = "Alle Kundinnen";
 "clients.when.today" = "Heute";
 "clients.when.tomorrow" = "Morgen";
+
+// Тиждень на Головній
+"home.week.previous" = "Vorherige Woche";
+"home.week.next" = "Nächste Woche";
+"home.week.planned" = "Geplant";
+"home.week.completed" = "Erledigt";
+"home.week.notReminded" = "Nicht erinnert";
+"home.week.dayEmpty" = "Keine Termine – tippe auf eine freie Stelle im Tag, um zu buchen.";
+"home.week.freeGap" = "Frei %@ · %@";
+"home.windows.title" = "Freie Zeiten";
+"home.windows.wholeDay" = "Ganzer Tag";
+"home.windows.none" = "In den nächsten zwei Wochen sind keine Zeiten frei.";
+"home.windows.emptyText" = "Hier siehst du deine freie Zeit für diese und nächste Woche – so kannst du Kundinnen sofort sagen, wann ein Termin geht. Leg deinen ersten Termin an.";
+"calendar.mode.week" = "Woche";
+"calendar.mode.month" = "Monat";
+"clients.visitHistory" = "Besuchsverlauf";
+"appointment.outsideHours.title" = "Außerhalb der Arbeitszeit";
+"appointment.outsideHours.message" = "Deine Arbeitszeit ist %@. Trotzdem eintragen?";
+"appointment.outsideHours.confirm" = "Eintragen";
+"week.summary.title" = "Diese Woche";
+"week.summary.free" = "Die Woche ist frei";
+"week.summary.done" = "Erledigt: %d · Verdient: %@";
+"week.summary.planned" = "Geplant: %d · Erwartet: %@";
+"week.summary.ahead" = "Arbeitstage voraus: %d · Frei: %@";
+"week.dayEmptyPast" = "Keine Termine.";

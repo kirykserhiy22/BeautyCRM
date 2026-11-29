@@ -59,6 +59,18 @@ struct ConflictResult {
 
 final class AppointmentEngine {
 
+    // Запис починається раніше чи закінчується пізніше робочих годин з налаштувань
+    static func isOutsideWorkingHours(
+        start: Date,
+        duration: Int,
+        workingHours: DayTimeScale,
+        calendar: Calendar = .current
+    ) -> Bool {
+        let parts = calendar.dateComponents([.hour, .minute], from: start)
+        let startMinute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        return startMinute < workingHours.startMinute || startMinute + duration > workingHours.endMinute
+    }
+
     // MARK: - PRICES
 
     // Кожна вибрана послуга зі змінною ціною має мати введену суму

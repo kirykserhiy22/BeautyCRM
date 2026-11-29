@@ -281,19 +281,10 @@ private extension ClientsListView {
 
     var header: some View {
 
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-
-            Text(localization.localizedString(for: "clients.title"))
-                .font(.largeTitle.bold())
-                .foregroundColor(colors.textPrimary)
-
-            if !userClients.isEmpty {
-                Text("\(userClients.count)")
-                    .font(.title2)
-                    .foregroundColor(colors.textSecondary)
-            }
-
-            Spacer()
+        TabHeader(
+            title: localization.localizedString(for: "clients.title"),
+            badge: userClients.isEmpty ? nil : "\(userClients.count)"
+        ) {
 
             if userClients.count > 1 {
                 Button {
@@ -309,7 +300,7 @@ private extension ClientsListView {
             }
         }
         .padding(.horizontal)
-        .padding(.top, 8)
+        .padding(.top, 16)
         .sheet(isPresented: $showSort) {
             ClientSortSheet(selection: $sortRaw)
                 .presentationDetents([.medium, .large])

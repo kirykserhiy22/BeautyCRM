@@ -27,6 +27,7 @@ struct AppointmentFormView: View {
     init(
         mode: AppointmentFormMode = .create,
         initialDate: Date = Date(),
+        initialDuration: Int = 60,
         preselectedClientID: UUID? = nil,
         repeating: Appointment? = nil,
         rescheduling: Appointment? = nil
@@ -37,6 +38,7 @@ struct AppointmentFormView: View {
         self.rescheduling = rescheduling
 
         _date = State(initialValue: initialDate)
+        _duration = State(initialValue: initialDuration)
 
         _serviceState = State(
             initialValue: AppointmentCreateState(
@@ -44,7 +46,7 @@ struct AppointmentFormView: View {
                 selectedServices: [],
                 customPrices: [:],
                 startDate: initialDate,
-                duration: 60,
+                duration: initialDuration,
                 notes: ""
             )
         )
@@ -99,6 +101,7 @@ struct AppointmentFormView: View {
     // не повинен на мить показатися «зайнятим часом» сам для себе
     @State private var didSave = false
     @State private var showDayOffWarning = false
+    @State private var showHoursWarning = false
 
     // Як виглядала форма відразу після відкриття — щоб знати, чи щось змінили
     @State private var initialSnapshot: String?
@@ -198,10 +201,25 @@ struct AppointmentFormView: View {
             ) {
                 Button(localization.localizedString(for: "common.cancel"), role: .cancel) {}
                 Button(localization.localizedString(for: "appointment.dayOff.confirm")) {
-                    saveAppointment()
+                    saveCheckingHours()
                 }
             } message: {
                 Text(localization.localizedString(for: "appointment.dayOff.message"))
+            }
+            // Поза робочими годинами — можна, але питаємо
+            .alert(
+                localization.localizedString(for: "appointment.outsideHours.title"),
+                isPresented: $showHoursWarning
+            ) {
+                Button(localization.localizedString(for: "common.cancel"), role: .cancel) {}
+                Button(localization.localizedString(for: "appointment.outsideHours.confirm")) {
+                    saveAppointment()
+                }
+            } message: {
+                Text(String(
+                    format: localization.localizedString(for: "appointment.outsideHours.message"),
+                    ownWorkingHours.rangeText
+                ))
             }
             .sheet(isPresented: $showServicePicker) {
 
@@ -255,7 +273,7 @@ private extension AppointmentFormView {
                 case .create:
 
                     // Ім'я щойно вибраного клієнта — не привід знову показувати підказки
-                    if newValue == selectedClient?.name {
+                    if ClientSearch.normalized(newValue) == selectedClient?.name {
                         return
                     }
 
@@ -276,29 +294,17 @@ private extension AppointmentFormView {
             .cornerRadius(14)
 
 
-            if showSuggestions && !clientSearch.isEmpty {
+            if showSuggestions && !ClientSearch.normalized(clientSearch).isEmpty {
 
                 VStack(spacing: 6) {
 
-                    ForEach(
-                        Array(filteredClients.prefix(5)),
-                        id: \.id
-                    ) { client in
+                    // Усі збіги; більше п'яти — гортаються в межах списку
+                    ScrollView {
+                    VStack(spacing: 6) {
+                    ForEach(filteredClients, id: \.id) { client in
 
                         Button {
-
-                            selectedClient = client
-                            clientSearch = client.name
-
-                            showSuggestions = false
-
-                            UIApplication.shared.sendAction(
-                                #selector(UIResponder.resignFirstResponder),
-                                to: nil,
-                                from: nil,
-                                for: nil
-                            )
-
+                            pickClient(client)
                         } label: {
 
                             HStack {
@@ -324,13 +330,17 @@ private extension AppointmentFormView {
                             .padding()
                             .background(colors.card)
                             .cornerRadius(12)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
+                    }
+                    }
+                    .frame(maxHeight: filteredClients.count > 5 ? 300 : nil)
+                    .scrollBounceBehavior(.basedOnSize)
 
-                    if filteredClients.isEmpty {
-
-                        Button {
+                    // «Створити» є завжди: може бути тезка з іншими контактами
+                    Button {
                             showClientCreate = true
                         } label: {
 
@@ -342,7 +352,7 @@ private extension AppointmentFormView {
                                     String(
                                         format: localization.localizedString(for: "appointment.createClient"),
                                         locale: localization.locale,
-                                        clientSearch
+                                        ClientSearch.normalized(clientSearch)
                                     )
                                 )
 
@@ -353,15 +363,14 @@ private extension AppointmentFormView {
                             .cornerRadius(12)
                         }
                         .buttonStyle(.plain)
-                    }
                 }
             }
         }
-        .sheet(isPresented: $showClientCreate) {
+        .sheet(isPresented: $showClientCreate, onDismiss: selectCreatedClient) {
 
             ClientFormView(
                 mode: .create,
-                prefilledName: clientSearch
+                prefilledName: ClientSearch.normalized(clientSearch)
             )
         }
     }
@@ -749,7 +758,7 @@ private extension AppointmentFormView {
             if needsDayOffWarning {
                 showDayOffWarning = true
             } else {
-                saveAppointment()
+                saveCheckingHours()
             }
         } label: {
 
@@ -786,17 +795,27 @@ private extension AppointmentFormView {
 
 private extension AppointmentFormView {
 
+    // Збіг за початком імені чи прізвища: «Яна» знайде Яну, але не Тетяну
     var filteredClients: [Client] {
+        ClientSearch.matches(userClients, query: clientSearch, name: \.name)
+    }
 
-        if clientSearch.isEmpty {
-            return []
-        }
+    func pickClient(_ client: Client) {
+        selectedClient = client
+        clientSearch = client.name
+        showSuggestions = false
+        isClientFieldFocused = false
+    }
 
-        return userClients.filter {
-            $0.name
-                .lowercased()
-                .contains(clientSearch.lowercased())
-        }
+    // Щойно створений у вікні клієнт — одразу вибраний у записі
+    func selectCreatedClient() {
+        let name = ClientSearch.normalized(clientSearch)
+        guard !name.isEmpty,
+              let created = userClients
+                .filter({ $0.name == name && $0.createdAt > Date().addingTimeInterval(-600) })
+                .max(by: { $0.createdAt < $1.createdAt })
+        else { return }
+        pickClient(created)
     }
 
     var totalPrice: Decimal {
@@ -831,6 +850,29 @@ private extension AppointmentFormView {
         }
 
         return true
+    }
+
+    private var ownWorkingHours: DayTimeScale {
+        .workingHours(profiles.first { $0.authUserID == appState.session.userID })
+    }
+
+    // Новий запис (або змінений час) поза робочими годинами з налаштувань
+    private var needsHoursWarning: Bool {
+        guard AppointmentEngine.isOutsideWorkingHours(start: date, duration: duration, workingHours: ownWorkingHours) else {
+            return false
+        }
+        if case .edit(let appointment) = mode {
+            return appointment.startDate != date || appointment.duration != duration
+        }
+        return true
+    }
+
+    private func saveCheckingHours() {
+        if needsHoursWarning {
+            showHoursWarning = true
+        } else {
+            saveAppointment()
+        }
     }
 
     private var editingAppointmentID: UUID? {

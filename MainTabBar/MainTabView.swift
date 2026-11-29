@@ -170,7 +170,8 @@ struct MainTabView: View {
                     }
                     withAnimation(.easeOut(duration: 0.25)) {
                         showGuide = false
-                        showDemoOffer = true
+                        // Повторний гід (з Налаштувань чи вдруге) — без пропозиції демо, якщо воно вже є
+                        showDemoOffer = !demoActive
                     }
                 }
                 .transition(.opacity)

@@ -8,6 +8,11 @@
 import SwiftUI
 import SwiftData
 
+enum CalendarMode: String {
+    case week
+    case month
+}
+
 struct CalendarScreen: View {
     @EnvironmentObject var localization: LocalizationManager
     @Environment(\.modelContext) private var context
@@ -20,6 +25,9 @@ struct CalendarScreen: View {
     private var dayOffs: [DayOff]
     
     @State private var selectedDate = Date()
+    // Тиждень (сітка-свічки) або Місяць (місяць + шкала дня); запам'ятовується
+    @AppStorage("calendar.mode") private var mode: CalendarMode = .week
+    @State private var focusDay: Date?
     @State private var selectedDates: Set<Date> = []   // 👈 ВАЖЛИВО
     @State private var showCreate = false
     @State private var expandedAppointmentID: UUID?
@@ -73,6 +81,12 @@ struct CalendarScreen: View {
             
             
             VStack(spacing: 0) {
+
+                header
+
+                if mode == .week {
+                    weekContent
+                } else {
 
                 if isCalendarCollapsed {
 
@@ -155,6 +169,7 @@ struct CalendarScreen: View {
                         isUserScrolling = false
                     }
                 }
+                }
             }
             Button {
                 showCreate = true
@@ -187,8 +202,108 @@ struct CalendarScreen: View {
                 .presentationDragIndicator(.visible)
         }
         .onAppear {
-            selectedDate = appState.openCalendarDay ?? Date()
-            appState.openCalendarDay = nil
+            // Як і раніше: при кожному відкритті — сьогодні, якщо не просили інший день
+            if appState.openCalendarDay == nil { selectedDate = Date() }
+            openRequestedDay()
+        }
+        .onChange(of: appState.openCalendarDay) { openRequestedDay() }
+    }
+
+    // День з Головної: «Ритм місяця» — у Місяці, «Вільні віконця» — на тижневій сітці
+    private func openRequestedDay() {
+        guard let day = appState.openCalendarDay else { return }
+        selectedDate = day
+        if appState.openCalendarAsWeek {
+            mode = .week
+            focusDay = day
+        }
+        appState.openCalendarDay = nil
+        appState.openCalendarAsWeek = false
+    }
+
+    // MARK: - HEADER
+
+    // Як на Головній: заголовок і фірмовий знак, під ними — невеликий перемикач
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TabHeader(title: localization.localizedString(for: "tab.calendar"))
+            HStack(spacing: 2) {
+                modeButton(.week, "calendar.mode.week")
+                modeButton(.month, "calendar.mode.month")
+            }
+            .padding(3)
+            .background(Capsule().fill(colors.cardSecondary))
+            .accessibilityIdentifier("calendar.mode")
+        }
+        .padding(.horizontal)
+        .padding(.top, 16)
+        .padding(.bottom, 10)
+    }
+
+    private func modeButton(_ value: CalendarMode, _ key: String) -> some View {
+        let selected = mode == value
+        return Button {
+            withAnimation(.easeOut(duration: 0.15)) { mode = value }
+        } label: {
+            Text(localization.localizedString(for: key))
+                .font(.subheadline.weight(selected ? .semibold : .regular))
+                .foregroundColor(selected ? .white : colors.textPrimary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(selected ? colors.accent : Color.clear))
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - WEEK
+
+    private var weekContent: some View {
+        ScrollView {
+                VStack(spacing: 12) {
+                    WeekBoardCard(
+                        appointments: userAppointments,
+                        focusDay: $focusDay,
+                        dayTimeline: { AnyView(weekDayTimeline($0)) },
+                        dayOffKeys: Set(userDayOffs.map(\.dayKey)),
+                        workingHours: workingHours
+                    )
+                    // Місце під плаваючою кнопкою
+                    Color.clear.frame(height: 64)
+                }
+                .padding(.horizontal)
+        }
+    }
+
+    // Шкала дня під тижневою сіткою — та сама, що в «Місяці»
+    @ViewBuilder
+    private func weekDayTimeline(_ day: Date) -> some View {
+        let ofDay = userAppointments.filter {
+            $0.status != .cancelled && $0.status != .archived
+                && Calendar.current.isDate($0.startDate, inSameDayAs: day)
+        }
+        if ofDay.isEmpty {
+            // Минулий день — просто «записів немає», без підказки записати
+            let isPast = Calendar.current.startOfDay(for: day) < Calendar.current.startOfDay(for: Date())
+            Text(localization.localizedString(for: isPast ? "week.dayEmptyPast" : "home.week.dayEmpty"))
+                .font(.subheadline)
+                .foregroundColor(colors.textSecondary)
+        } else {
+            DayTimelineView(
+                day: day,
+                appointments: ofDay,
+                workingHours: workingHours,
+                onSelect: { selectedAppointment = $0 },
+                onMove: { appointment, newStart in
+                    moves.move(
+                        appointment,
+                        to: newStart,
+                        existing: userAppointments,
+                        context: context,
+                        localization: localization
+                    )
+                },
+                onOutsideHours: { moves.showOutsideHours(localization: localization) }
+            )
         }
     }
     

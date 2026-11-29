@@ -665,3 +665,28 @@
 "clients.section.all" = "Wszystkie klientki";
 "clients.when.today" = "Dziś";
 "clients.when.tomorrow" = "Jutro";
+
+// Тиждень на Головній
+"home.week.previous" = "Poprzedni tydzień";
+"home.week.next" = "Następny tydzień";
+"home.week.planned" = "Zaplanowane";
+"home.week.completed" = "Zakończone";
+"home.week.notReminded" = "Bez przypomnienia";
+"home.week.dayEmpty" = "Brak wizyt — dotknij wolnego miejsca w dniu, aby zapisać.";
+"home.week.freeGap" = "Wolne %@ · %@";
+"home.windows.title" = "Wolne okienka";
+"home.windows.wholeDay" = "Cały dzień";
+"home.windows.none" = "Brak wolnych okienek w ciągu najbliższych dwóch tygodni.";
+"home.windows.emptyText" = "Tu pojawi się Twój wolny czas na ten i przyszły tydzień – od razu powiesz klientce, kiedy może się zapisać. Zacznij od pierwszej wizyty.";
+"calendar.mode.week" = "Tydzień";
+"calendar.mode.month" = "Miesiąc";
+"clients.visitHistory" = "Historia wizyt";
+"appointment.outsideHours.title" = "Poza godzinami pracy";
+"appointment.outsideHours.message" = "Twoje godziny pracy to %@. Zapisać mimo to?";
+"appointment.outsideHours.confirm" = "Zapisz";
+"week.summary.title" = "Podsumowanie tygodnia";
+"week.summary.free" = "Tydzień jest wolny";
+"week.summary.done" = "Wykonane: %d · Zarobiono: %@";
+"week.summary.planned" = "Zaplanowane: %d · Oczekiwane: %@";
+"week.summary.ahead" = "Dni robocze przed Tobą: %d · Wolne: %@";
+"week.dayEmptyPast" = "Brak wizyt.";

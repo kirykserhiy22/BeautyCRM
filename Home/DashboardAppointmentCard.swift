@@ -23,69 +23,56 @@ struct DashboardAppointmentCard: View {
         theme.colors(for: theme.currentTheme)
     }
 
+    // Компактна смужка над тижнем: тап — відкрити запис, трубка — подзвонити
     var body: some View {
 
-        VStack(alignment: .leading, spacing: 10) {
+        HStack(spacing: 12) {
 
-            HStack(alignment: .firstTextBaseline) {
-
-                Text(LocalizedStringKey(title))
-                    .font(.subheadline)
-                    .foregroundColor(colors.textSecondary)
-
-                Spacer()
-
-                Text(statusText)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(statusColor)
-                    .multilineTextAlignment(.trailing)
-            }
-
-            Text(appointment.clientName)
-                .font(.title.bold())
-                .foregroundColor(colors.textPrimary)
-
-            if !services.isEmpty {
-                Text(services)
-                    .font(.subheadline)
-                    .foregroundColor(colors.textSecondary)
-            }
-
-            Text(timeText)
-                .font(.title3.weight(.semibold))
-                .foregroundColor(colors.textPrimary)
-
-            HStack(spacing: 10) {
-
-                NavigationLink {
-                    AppointmentDetailScreen(appointment: appointment)
-                } label: {
-                    AuthButtonLabel(
-                        title: "home.open",
-                        background: colors.buttonPrimary,
-                        foreground: .white
-                    )
-                }
-                .accessibilityIdentifier("home.open")
-
-                if let phoneURL {
-                    Link(destination: phoneURL) {
-                        Image(systemName: "phone.fill")
-                            .font(.headline)
-                            .foregroundColor(colors.textPrimary)
-                            .frame(width: 54, height: 54)
-                            .background(colors.buttonSecondary)
-                            .cornerRadius(16)
+            NavigationLink {
+                AppointmentDetailScreen(appointment: appointment)
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(LocalizedStringKey(title))
+                            .foregroundColor(colors.textSecondary)
+                        Text(statusText)
+                            .fontWeight(.semibold)
+                            .foregroundColor(statusColor)
                     }
-                    .accessibilityLabel(Text("clients.phone"))
+                    .font(.caption)
+                    .lineLimit(1)
+
+                    Text(appointment.clientName)
+                        .font(.headline)
+                        .foregroundColor(colors.textPrimary)
+                        .lineLimit(1)
+
+                    Text([timeText, services].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.subheadline)
+                        .foregroundColor(colors.textSecondary)
+                        .lineLimit(1)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .padding(.top, 4)
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.open")
+
+            if let phoneURL {
+                Link(destination: phoneURL) {
+                    Image(systemName: "phone.fill")
+                        .font(.subheadline)
+                        .foregroundColor(colors.textPrimary)
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(colors.buttonSecondary))
+                }
+                .accessibilityLabel(Text("clients.phone"))
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
         .background(
-            RoundedRectangle(cornerRadius: 22)
+            RoundedRectangle(cornerRadius: 18)
                 .fill(colors.card)
         )
         // Фірмова картка вишнева в обох режимах iPhone
@@ -108,22 +95,23 @@ struct DashboardMessageCard: View {
 
     var body: some View {
 
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
 
             if let title {
                 Text(LocalizedStringKey(title))
-                    .font(.subheadline)
+                    .font(.caption)
                     .foregroundColor(colors.textSecondary)
             }
 
             Text(LocalizedStringKey(message))
-                .font(.title3.bold())
+                .font(.headline)
                 .foregroundColor(colors.textPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
         .background(
-            RoundedRectangle(cornerRadius: 22)
+            RoundedRectangle(cornerRadius: 18)
                 .fill(colors.card)
         )
     }
