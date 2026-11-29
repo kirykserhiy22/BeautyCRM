@@ -20,6 +20,8 @@ struct AnalyticsView: View {
     @EnvironmentObject var currency: CurrencyManager
     @EnvironmentObject var localization: LocalizationManager
 
+    @Environment(\.modelContext) private var context
+
     // MARK: - DATA
 
     @Query private var appointments: [Appointment]
@@ -28,10 +30,20 @@ struct AnalyticsView: View {
     @Query private var clients: [Client]
     @Query private var services: [Service]
 
+    // Витрати — лише не видалені
+    @Query(filter: #Predicate<Expense> { $0.deletedAt == nil })
+    private var expenses: [Expense]
+
 
     // MARK: - FILTER
 
     @State private var selectedPeriod: AnalyticsPeriod = .month
+
+    // Доходи | Витрати | Прибуток
+    @State private var section: AnalyticsSection = .income
+
+    // Відкрита форма витрати: нова або існуюча
+    @State private var expenseEditor: ExpenseEditor?
 
     // Скільки тижнів назад дивимось: 0 — поточний (#58)
     @State private var weekOffset = 0
@@ -183,45 +195,17 @@ struct AnalyticsView: View {
 
                     TabHeader(title: localized("analytics.title"))
 
+                    AnalyticsSectionPicker(selection: $section)
+
                     headerSection
 
-                    if let summary = makeSummary() {
-
-                        // ГРОШІ — за вибраний період
-                        revenueCard(summary)
-
-                        if summary.appointmentCount == 0 {
-                            EmptyStateView(
-                                systemImage: "chart.bar",
-                                titleKey: "empty.analytics.title",
-                                messageKey: "empty.analytics.message"
-                            )
-                        } else {
-                            statsGrid(summary)
-
-                            let slices = AnalyticsInsights.serviceSlices(summary.topServices)
-                            if !slices.isEmpty {
-                                ServiceDonutCard(slices: slices, periodTitle: periodDescription)
-                                    .id(slices.map(\.id).joined() + periodDescription)
-                            }
-
-                            if let client = summary.topClientBySpending {
-                                topRow(
-                                    title: "analytics.topClient",
-                                    name: client.name,
-                                    detail: currency(client.spent)
-                                )
-                                .padding()
-                                .background(colors.card)
-                                .cornerRadius(18)
-                            }
-                        }
-                    }
-
-                    // КЛІЄНТИ — уся база, не залежить від періоду
-                    let base = makeClientBase()
-                    if base.total > 0 {
-                        ClientBaseCard(base: base)
+                    switch section {
+                    case .income:
+                        incomeContent
+                    case .expenses:
+                        expensesContent
+                    case .profit:
+                        profitContent
                     }
                 }
                 .padding()
@@ -230,11 +214,148 @@ struct AnalyticsView: View {
             .navigationTitle(localized("analytics.title"))
             // Заголовок малює TabHeader — однаковий на всіх вкладках
             .toolbar(.hidden, for: .navigationBar)
+            .onChange(of: section) { selectedChartDate = nil }
             .onChange(of: selectedPeriod) { selectedChartDate = nil }
             .onChange(of: weekOffset) { selectedChartDate = nil }
             .onChange(of: selectedMonth) { selectedChartDate = nil }
             .onChange(of: selectedYear) { selectedChartDate = nil }
+            .sheet(item: $expenseEditor) { editor in
+                if let userID = appState.session.userID {
+                    ExpenseFormView(expense: editor.expense, userID: userID, defaultDate: defaultExpenseDate)
+                }
+            }
         }
+    }
+
+
+    // MARK: - INCOME
+
+    @ViewBuilder
+    private var incomeContent: some View {
+
+        if let summary = makeSummary() {
+
+            // ГРОШІ — за вибраний період
+            revenueCard(summary)
+
+            if summary.appointmentCount == 0 {
+                EmptyStateView(
+                    systemImage: "chart.bar",
+                    titleKey: "empty.analytics.title",
+                    messageKey: "empty.analytics.message"
+                )
+            } else {
+                statsGrid(summary)
+
+                let slices = AnalyticsInsights.serviceSlices(summary.topServices)
+                if !slices.isEmpty {
+                    ServiceDonutCard(slices: slices, periodTitle: periodDescription)
+                        .id(slices.map(\.id).joined() + periodDescription)
+                }
+
+                if let client = summary.topClientBySpending {
+                    topRow(
+                        title: "analytics.topClient",
+                        name: client.name,
+                        detail: currency(client.spent)
+                    )
+                    .padding()
+                    .background(colors.card)
+                    .cornerRadius(18)
+                }
+            }
+        }
+
+        // КЛІЄНТИ — уся база, не залежить від періоду
+        let base = makeClientBase()
+        if base.total > 0 {
+            ClientBaseCard(base: base)
+        }
+    }
+
+
+    // MARK: - EXPENSES
+
+    @ViewBuilder
+    private var expensesContent: some View {
+
+        if let summary = makeExpenseSummary() {
+            ExpensesTabView(
+                summary: summary,
+                periodTitle: periodDescription,
+                selected: selectedChartItem(in: summary.chart),
+                selectionTitle: selectionTitle,
+                chart: revenueChart(summary.chart),
+                onAdd: { expenseEditor = ExpenseEditor(expense: nil) },
+                onEdit: { expenseEditor = ExpenseEditor(expense: $0) },
+                onDelete: deleteExpense
+            )
+        }
+    }
+
+
+    // MARK: - PROFIT
+
+    @ViewBuilder
+    private var profitContent: some View {
+
+        if let summary = makeSummary(), let spent = makeExpenseSummary() {
+
+            let profit = AnalyticsEngine.profit(revenue: summary, expenses: spent)
+
+            ProfitTabView(
+                profit: profit,
+                periodTitle: periodDescription,
+                chartTitleKey: selectedPeriod == .year ? "profit.chart.byMonth" : "profit.chart.byDay",
+                selected: profit.chart.first { $0.date == selectedChartDate },
+                selectionTitle: selectionTitle,
+                chart: profitChart(profit.chart),
+                onAdd: { expenseEditor = ExpenseEditor(expense: nil) }
+            )
+        }
+    }
+
+
+    private func makeExpenseSummary() -> ExpenseSummary? {
+        guard
+            let userID = appState.session.userID,
+            let interval = AnalyticsEngine.interval(
+                for: selectedPeriod,
+                reference: weekReference,
+                month: selectedMonth,
+                year: selectedYear,
+                calendar: calendar
+            )
+        else {
+            return nil
+        }
+        return AnalyticsEngine.expenseSummary(
+            expenses: expenses,
+            userID: userID,
+            period: selectedPeriod,
+            interval: interval,
+            calendar: calendar
+        )
+    }
+
+
+    // Нова витрата: сьогодні, якщо дивимось поточний період, інакше — перший день вибраного
+    private var defaultExpenseDate: Date {
+        guard
+            let interval = AnalyticsEngine.interval(
+                for: selectedPeriod, reference: weekReference, month: selectedMonth, year: selectedYear, calendar: calendar
+            ),
+            !interval.contains(now)
+        else {
+            return now
+        }
+        return interval.start
+    }
+
+
+    private func deleteExpense(_ expense: Expense) {
+        expense.markDeleted()
+        context.saveReportingErrors()
     }
 
 
@@ -270,16 +391,16 @@ struct AnalyticsView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background(isSelected ? colors.buttonPrimary : Color.clear)
-                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                        .clipShape(Capsule())
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
-        .padding(3)
+        .padding(4)
         .background(colors.card)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(Capsule())
     }
 
 
@@ -412,7 +533,7 @@ struct AnalyticsView: View {
             .background(
                 colors.card
             )
-            .cornerRadius(12)
+            .clipShape(Capsule())
         }
     }
 
@@ -473,7 +594,7 @@ struct AnalyticsView: View {
             .background(
                 colors.card
             )
-            .cornerRadius(12)
+            .clipShape(Capsule())
         }
     }
 
@@ -703,21 +824,22 @@ struct AnalyticsView: View {
 
         return Chart(Array(items.enumerated()), id: \.element.date) { index, item in
 
+            // Від нуля до значення (yStart/yEnd): стовпчик заокруглений з обох кінців, як свічки в Календарі
             BarMark(
                 x: .value(
                     localized("analytics.chart.date"),
                     String(index)
                 ),
-                y: .value(
+                yStart: .value(localized("analytics.chart.revenue"), 0),
+                yEnd: .value(
                     localized("analytics.chart.revenue"),
                     item.value
                 ),
                 width: .ratio(0.7)
             )
             .foregroundStyle(
-                selectedChartDate == nil || selectedChartDate == item.date
-                    ? colors.accent
-                    : colors.accent.opacity(0.3)
+                colors.accent
+                    .opacity(selectedChartDate == nil || selectedChartDate == item.date ? 1 : 0.3)
             )
             .cornerRadius(4)
         }
@@ -753,6 +875,62 @@ struct AnalyticsView: View {
         .frame(
             height: 120
         )
+    }
+
+
+    // «Прибуток»: дохід угору (рожевий), витрати вниз (сірий) — у кожного дня (місяця) поруч
+    private func profitChart(_ points: [ProfitChartPoint]) -> some View {
+
+        // Для вибору стовпчика й підписів — ті самі «клітинки», що в графіку доходу
+        let items = points.map { AnalyticsChartItem(date: $0.date, revenue: $0.profit, count: 0) }
+
+        return Chart(Array(points.enumerated()), id: \.element.date) { index, point in
+
+            let isActive = selectedChartDate == nil || selectedChartDate == point.date
+
+            if point.revenue > 0 {
+                BarMark(
+                    x: .value(localized("analytics.chart.date"), String(index)),
+                    yStart: .value(localized("analytics.chart.revenue"), 0),
+                    yEnd: .value(localized("analytics.chart.revenue"), point.revenue.doubleValue),
+                    width: .ratio(0.7)
+                )
+                .foregroundStyle(colors.accent.opacity(isActive ? 1 : 0.3))
+                .cornerRadius(4)
+            }
+
+            if point.expenses > 0 {
+                BarMark(
+                    x: .value(localized("analytics.chart.date"), String(index)),
+                    yStart: .value(localized("analytics.chart.revenue"), 0),
+                    yEnd: .value(localized("analytics.chart.revenue"), -point.expenses.doubleValue),
+                    width: .ratio(0.7)
+                )
+                .foregroundStyle(colors.textSecondary.opacity(isActive ? 0.7 : 0.25))
+                .cornerRadius(4)
+            }
+        }
+        .chartXAxis {
+            AxisMarks(values: xAxisLabelKeys(count: items.count)) { value in
+                AxisValueLabel {
+                    if let key = value.as(String.self), let index = Int(key), items.indices.contains(index) {
+                        Text(axisLabel(for: items[index].date))
+                            .font(.caption2)
+                            .foregroundColor(colors.textSecondary)
+                    }
+                }
+            }
+        }
+        .chartYAxis(.hidden)
+        .chartOverlay { proxy in
+            GeometryReader { geometry in
+                ChartScrubGesture(
+                    onTap: { selectBar(at: $0, proxy: proxy, geometry: geometry, items: items) },
+                    onScrub: { scrubBar(at: $0, proxy: proxy, geometry: geometry, items: items) }
+                )
+            }
+        }
+        .frame(height: 150)
     }
 
 
@@ -865,3 +1043,10 @@ struct AnalyticsView: View {
 }
 
 
+
+
+// Яку витрату редагуємо в формі; expense == nil — нова
+struct ExpenseEditor: Identifiable {
+    let id = UUID()
+    let expense: Expense?
+}

@@ -96,6 +96,8 @@ final class AnalyticsInsightsTests: XCTestCase {
         XCTAssertEqual(base.returning, 2)
         XCTAssertEqual(base.returningPercent, 40)
         XCTAssertEqual(base.dormant, 2, "Ірина й «Стара картка»; Марія записана наперед")
+        XCTAssertEqual(base.dormantClients.map(\.name), ["Стара картка", "Ірина"], "Нещодавно «зниклі» зверху")
+        XCTAssertEqual(base.dormantClients.last?.lastVisit, F.date(2026, 8, 2, 10))
         XCTAssertEqual(base.loyal.map(\.name), ["Олена", "Ірина"], "Найпостійніші — від двох візитів")
     }
 

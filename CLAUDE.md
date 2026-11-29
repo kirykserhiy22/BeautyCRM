@@ -38,6 +38,8 @@
 - `BeautyCRM/DayTimelineView.swift` + `DayTimelineLayout.swift` — шкала дня (Головна, Календар) і розрахунок положення записів
 - `BeautyCRM/OnboardingView.swift` — гід по додатку (сторіс): `OnboardingStore` (показ один раз після реєстрації), слайди й намальовані ілюстрації
 - `BeautyCRM/AnalyticsEngine.swift` — усі розрахунки аналітики (екран лише показує `AnalyticsSummary`)
+- `BeautyCRM/Expense.swift` — модель витрати (`ExpenseCategory`); `ExpenseAnalytics.swift` — витрати й прибуток (`expenseSummary`, `profit`);
+  `ExpenseSections.swift` — вкладки «Витрати» / «Прибуток» в Аналітиці, `ExpenseFormView.swift` — форма витрати
 - `BeautyCRM/SupabaseConfig.swift` — адреса й публічний ключ з `Info.plist` (туди їх підставляє `App.xcconfig` ← `Config/Secrets.xcconfig`, поза git);
   секретний ключ відкидається. `BeautyCRM/SupabaseService.swift` — єдиний `SupabaseClient` (nil, якщо ключів немає) і перевірка зв'язку
 - `supabase/` — сервер: `migrations/*.sql` (схема бази, RLS, сховище фото; запускаються по черзі в SQL Editor), `README.md` — кроки для Сергія
@@ -57,7 +59,7 @@
 - `Utils/AppFormatting.swift` — формати дат і грошей (`parseMoney`, `moneyInput`)
 
 ## Моделі SwiftData
-`UserProfile`, `Client`, `ClientPhoto`, `Appointment`, `AppointmentServiceItem`, `Service`, `DayOff`.
+`UserProfile`, `Client`, `ClientPhoto`, `Appointment`, `AppointmentServiceItem`, `Service`, `DayOff`, `Expense`.
 - Усі мають `id: UUID` (генерується на пристрої — добре для офлайн-синхронізації).
 - Власник даних зараз — поле `userID: String`; плюс `workspaceID` (створюється при реєстрації, старим записам дописується при вході).
 - Синхронізовані моделі (`SyncTrackable`): усі, крім `AppointmentServiceItem` — він їде разом зі своїм `Appointment`.

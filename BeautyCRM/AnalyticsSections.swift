@@ -10,6 +10,7 @@
 
 import SwiftUI
 import Charts
+import SwiftData
 
 
 // MARK: - SERVICE DONUT
@@ -19,6 +20,9 @@ struct ServiceDonutCard: View {
     let slices: [AnalyticsServiceSlice]
     // Підпис над карткою: «Листопад», «2026»…
     let periodTitle: String
+    // Ця ж діаграма показує й витрати за категоріями
+    var titleKey = "analytics.byService"
+    var identifier = "analytics.byService"
 
     @EnvironmentObject var theme: ThemeManager
     @EnvironmentObject var localization: LocalizationManager
@@ -43,7 +47,7 @@ struct ServiceDonutCard: View {
         VStack(alignment: .leading, spacing: 14) {
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(localization.localizedString(for: "analytics.byService"))
+                Text(localization.localizedString(for: titleKey))
                     .font(.headline)
                     .foregroundColor(colors.textPrimary)
                 Text(periodTitle)
@@ -90,7 +94,7 @@ struct ServiceDonutCard: View {
         .padding()
         .background(colors.card)
         .cornerRadius(18)
-        .accessibilityIdentifier("analytics.byService")
+        .accessibilityIdentifier(identifier)
     }
 
 
@@ -219,6 +223,8 @@ struct ClientBaseCard: View {
 
     let base: AnalyticsClientBase
 
+    @State private var showDormant = false
+
     @EnvironmentObject var theme: ThemeManager
     @EnvironmentObject var localization: LocalizationManager
 
@@ -261,11 +267,20 @@ struct ClientBaseCard: View {
                     detail: String(format: localized("analytics.clientBase.returningDetail"), base.returning, base.visited)
                 )
 
-                tile(
-                    value: "\(base.dormant)",
-                    title: localized("analytics.clientBase.dormant"),
-                    detail: localized("analytics.clientBase.dormantDetail")
-                )
+                // Тап — список цих клієнток (у новому вікні)
+                Button {
+                    showDormant = true
+                } label: {
+                    tile(
+                        value: "\(base.dormant)",
+                        title: localized("analytics.clientBase.dormant"),
+                        detail: localized("analytics.clientBase.dormantDetail"),
+                        showsChevron: base.dormant > 0
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(base.dormant == 0)
+                .accessibilityIdentifier("analytics.clientBase.dormant")
             }
 
             if !base.loyal.isEmpty {
@@ -298,16 +313,27 @@ struct ClientBaseCard: View {
         .background(colors.card)
         .cornerRadius(18)
         .accessibilityIdentifier("analytics.clientBase")
+        .sheet(isPresented: $showDormant) {
+            DormantClientsView(clients: base.dormantClients)
+        }
     }
 
-    private func tile(value: String, title: String, detail: String?) -> some View {
+    private func tile(value: String, title: String, detail: String?, showsChevron: Bool = false) -> some View {
 
         VStack(alignment: .leading, spacing: 2) {
-            Text(value)
-                .font(.title3.bold())
-                .foregroundColor(colors.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            HStack {
+                Text(value)
+                    .font(.title3.bold())
+                    .foregroundColor(colors.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if showsChevron {
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(colors.accent)
+                }
+            }
             Text(title)
                 .font(.subheadline)
                 .foregroundColor(colors.textSecondary)
@@ -325,5 +351,83 @@ struct ClientBaseCard: View {
         .padding(12)
         .background(colors.cardSecondary)
         .cornerRadius(14)
+    }
+}
+
+
+// MARK: - DORMANT CLIENTS
+
+// «Давно не були»: понад 3 місяці без візиту і без нового запису. Тап — картка клієнтки
+struct DormantClientsView: View {
+
+    let clients: [AnalyticsDormantClient]
+
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var theme: ThemeManager
+    @EnvironmentObject var localization: LocalizationManager
+
+    @Query(filter: #Predicate<Client> { $0.deletedAt == nil })
+    private var allClients: [Client]
+
+    private var colors: ThemeColors {
+        theme.colors(for: theme.currentTheme)
+    }
+
+    private func localized(_ key: String) -> String {
+        localization.localizedString(for: key)
+    }
+
+    var body: some View {
+
+        NavigationStack {
+
+            List {
+
+                Section {
+                    ForEach(clients) { item in
+                        if let client = allClients.first(where: { $0.id == item.id }) {
+                            NavigationLink {
+                                ClientProfileView(client: client)
+                            } label: {
+                                row(item)
+                            }
+                        }
+                    }
+                } footer: {
+                    Text(localized("analytics.clientBase.dormantDetail"))
+                }
+                .brandRows(colors)
+            }
+            .brandForm(colors)
+            .accessibilityIdentifier("dormant.list")
+            .navigationTitle(localized("analytics.clientBase.dormant"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(localized("common.done")) {
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    private func row(_ item: AnalyticsDormantClient) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(item.name)
+                .font(.headline)
+                .foregroundColor(colors.textPrimary)
+            Text(lastVisitText(item.lastVisit))
+                .font(.subheadline)
+                .foregroundColor(colors.textSecondary)
+        }
+        .padding(.vertical, 2)
+    }
+
+    // «Останній візит: 14 серп. · 4 міс. тому»
+    private func lastVisitText(_ date: Date) -> String {
+        let day = AppFormatting.template("dMMM", date, locale: localization.locale)
+        let ago = date.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated).locale(localization.locale))
+        return String(format: localized("analytics.dormant.lastVisit"), "\(day) · \(ago)")
     }
 }
