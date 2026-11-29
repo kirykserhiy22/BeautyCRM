@@ -45,7 +45,12 @@ struct ClientAnalyticsSection: View {
             NavigationLink {
                 ClientVisitHistoryView(client: client)
             } label: {
-                row("clients.visits", "\(analytics.completedVisits)", showsChevron: true)
+                // Усі записи клієнта — як у самій історії (заплановані й скасовані теж)
+                row(
+                    "clients.visitHistory",
+                    "\(ClientVisitHistory.visits(clientID: client.id, appointments: appointments, filter: .all).count)",
+                    showsChevron: true
+                )
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

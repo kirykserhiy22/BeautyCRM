@@ -257,7 +257,7 @@ private extension AppointmentFormView {
                 case .create:
 
                     // Ім'я щойно вибраного клієнта — не привід знову показувати підказки
-                    if newValue == selectedClient?.name {
+                    if ClientSearch.normalized(newValue) == selectedClient?.name {
                         return
                     }
 
@@ -278,29 +278,17 @@ private extension AppointmentFormView {
             .cornerRadius(14)
 
 
-            if showSuggestions && !clientSearch.isEmpty {
+            if showSuggestions && !ClientSearch.normalized(clientSearch).isEmpty {
 
                 VStack(spacing: 6) {
 
-                    ForEach(
-                        Array(filteredClients.prefix(5)),
-                        id: \.id
-                    ) { client in
+                    // Усі збіги; більше п'яти — гортаються в межах списку
+                    ScrollView {
+                    VStack(spacing: 6) {
+                    ForEach(filteredClients, id: \.id) { client in
 
                         Button {
-
-                            selectedClient = client
-                            clientSearch = client.name
-
-                            showSuggestions = false
-
-                            UIApplication.shared.sendAction(
-                                #selector(UIResponder.resignFirstResponder),
-                                to: nil,
-                                from: nil,
-                                for: nil
-                            )
-
+                            pickClient(client)
                         } label: {
 
                             HStack {
@@ -326,13 +314,17 @@ private extension AppointmentFormView {
                             .padding()
                             .background(colors.card)
                             .cornerRadius(12)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
+                    }
+                    }
+                    .frame(maxHeight: filteredClients.count > 5 ? 300 : nil)
+                    .scrollBounceBehavior(.basedOnSize)
 
-                    if filteredClients.isEmpty {
-
-                        Button {
+                    // «Створити» є завжди: може бути тезка з іншими контактами
+                    Button {
                             showClientCreate = true
                         } label: {
 
@@ -344,7 +336,7 @@ private extension AppointmentFormView {
                                     String(
                                         format: localization.localizedString(for: "appointment.createClient"),
                                         locale: localization.locale,
-                                        clientSearch
+                                        ClientSearch.normalized(clientSearch)
                                     )
                                 )
 
@@ -355,15 +347,14 @@ private extension AppointmentFormView {
                             .cornerRadius(12)
                         }
                         .buttonStyle(.plain)
-                    }
                 }
             }
         }
-        .sheet(isPresented: $showClientCreate) {
+        .sheet(isPresented: $showClientCreate, onDismiss: selectCreatedClient) {
 
             ClientFormView(
                 mode: .create,
-                prefilledName: clientSearch
+                prefilledName: ClientSearch.normalized(clientSearch)
             )
         }
     }
@@ -788,17 +779,27 @@ private extension AppointmentFormView {
 
 private extension AppointmentFormView {
 
+    // Збіг за початком імені чи прізвища: «Яна» знайде Яну, але не Тетяну
     var filteredClients: [Client] {
+        ClientSearch.matches(userClients, query: clientSearch, name: \.name)
+    }
 
-        if clientSearch.isEmpty {
-            return []
-        }
+    func pickClient(_ client: Client) {
+        selectedClient = client
+        clientSearch = client.name
+        showSuggestions = false
+        isClientFieldFocused = false
+    }
 
-        return userClients.filter {
-            $0.name
-                .lowercased()
-                .contains(clientSearch.lowercased())
-        }
+    // Щойно створений у вікні клієнт — одразу вибраний у записі
+    func selectCreatedClient() {
+        let name = ClientSearch.normalized(clientSearch)
+        guard !name.isEmpty,
+              let created = userClients
+                .filter({ $0.name == name && $0.createdAt > Date().addingTimeInterval(-600) })
+                .max(by: { $0.createdAt < $1.createdAt })
+        else { return }
+        pickClient(created)
     }
 
     var totalPrice: Decimal {

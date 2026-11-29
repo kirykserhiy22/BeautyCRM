@@ -680,3 +680,4 @@
 "home.windows.emptyText" = "Your free time for this week and next will show up here, so you can tell a client right away when they can book. Start with your first appointment.";
 "calendar.mode.week" = "Week";
 "calendar.mode.month" = "Month";
+"clients.visitHistory" = "Visit history";

@@ -22,6 +22,8 @@ struct FreeWindowsCard: View {
 
     @State private var newAppointment: WindowBooking?
     @State private var createFirst = false
+    // Міні-тиждень: 0 — сім днів від сьогодні, свайп — наступні/попередні сім
+    @State private var page = 0
 
     private var colors: ThemeColors {
         theme.colors(for: theme.currentTheme)
@@ -40,13 +42,16 @@ struct FreeWindowsCard: View {
     var body: some View {
 
         let now = Date()
-        let thisWeek = WeekBoard.days(appointments: appointments, dayOffKeys: dayOffKeys, reference: now)
-        let nextWeek = WeekBoard.days(
+        // Віконця на 14 днів від сьогодні
+        let ahead = WeekBoard.days(appointments: appointments, dayOffKeys: dayOffKeys, from: now, count: 14, now: now, calendar: calendar)
+        let windows = WeekBoard.freeWindows(days: ahead, hours: hours, now: now, calendar: calendar)
+        let rolling = WeekBoard.days(
             appointments: appointments,
             dayOffKeys: dayOffKeys,
-            reference: calendar.date(byAdding: .weekOfYear, value: 1, to: now) ?? now
+            from: calendar.date(byAdding: .day, value: page * 7, to: now) ?? now,
+            now: now,
+            calendar: calendar
         )
-        let windows = WeekBoard.freeWindows(days: thisWeek + nextWeek, hours: hours, now: now, calendar: calendar)
 
         VStack(alignment: .leading, spacing: 14) {
 
@@ -68,7 +73,16 @@ struct FreeWindowsCard: View {
                 .accessibilityIdentifier("home.windows.week")
             }
 
-            miniWeek(thisWeek)
+            miniWeek(rolling)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 20).onEnded { value in
+                        guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            page += value.translation.width < 0 ? 1 : -1
+                        }
+                    }
+                )
 
             if appointments.isEmpty {
                 emptyState

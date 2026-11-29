@@ -680,3 +680,4 @@
 "home.windows.emptyText" = "Tu pojawi się Twój wolny czas na ten i przyszły tydzień – od razu powiesz klientce, kiedy może się zapisać. Zacznij od pierwszej wizyty.";
 "calendar.mode.week" = "Tydzień";
 "calendar.mode.month" = "Miesiąc";
+"clients.visitHistory" = "Historia wizyt";

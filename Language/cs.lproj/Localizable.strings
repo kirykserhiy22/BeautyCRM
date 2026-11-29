@@ -681,3 +681,4 @@
 "home.windows.emptyText" = "Tady uvidíte svůj volný čas na tento a příští týden – klientce hned řeknete, kdy se může objednat. Začněte prvním termínem.";
 "calendar.mode.week" = "Týden";
 "calendar.mode.month" = "Měsíc";
+"clients.visitHistory" = "Historie návštěv";

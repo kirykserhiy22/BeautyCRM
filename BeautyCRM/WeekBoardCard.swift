@@ -104,12 +104,32 @@ struct WeekBoardCard: View {
             }
         }
         .onAppear(perform: applyFocus)
+        // Записали у вільний проміжок — пунктир стискається до того, що лишилось вільним
+        .onChange(of: appointments.map(\.startDate)) { refreshGap() }
         .onChange(of: focusDay?.wrappedValue) { applyFocus() }
         .sheet(item: $newAppointment) { item in
             AppointmentFormView(initialDate: item.date, initialDuration: item.minutes)
         }
     }
 
+
+    private func refreshGap() {
+        guard case let .gap(old) = selection else { return }
+        let days = WeekBoard.days(appointments: appointments, dayOffKeys: dayOffKeys, reference: reference)
+        let hours = WeekBoard.hourRange(days: days, workingHours: workingHours)
+        guard let day = days.first(where: { calendar.isDate($0.day, inSameDayAs: old.day) }) else {
+            selection = nil
+            return
+        }
+        // Перше вільне місце в межах старого проміжку
+        let candidates = [old.lower] + day.segments.map(\.endMinute).filter { $0 >= old.lower && $0 < old.upper }
+        let gap = candidates.lazy
+            .compactMap { WeekBoard.freeGap(atMinute: $0, day: day, hours: hours, calendar: calendar) }
+            .first { $0.lower < old.upper }
+        withAnimation(.easeOut(duration: 0.2)) {
+            selection = gap.map { .gap($0) }
+        }
+    }
 
     private func applyFocus() {
         guard let day = focusDay?.wrappedValue else { return }
@@ -281,6 +301,7 @@ struct WeekBoardCard: View {
         let height = max(y(minute: segment.endMinute, hours: hours) - top - 2, 14)
         let isSelected = selection == .appointment(segment.id)
         let time = String(format: "%d:%02d", segment.startMinute / 60, segment.startMinute % 60)
+        let endTime = String(format: "%d:%02d", segment.endMinute / 60, segment.endMinute % 60)
 
         // Запис — скляна капсула поверх свічки (Liquid Glass на iOS 26, імітація — на старших)
         return VStack(spacing: 0) {
@@ -290,6 +311,12 @@ struct WeekBoardCard: View {
                 .minimumScaleFactor(0.7)
             if height >= 30 {
                 Text(time)
+                    .font(.system(size: 9, weight: .medium))
+                    .opacity(0.8)
+            }
+            // До котрої — щоб не відкривати запис заради кінця
+            if height >= 44 {
+                Text("–" + endTime)
                     .font(.system(size: 9, weight: .medium))
                     .opacity(0.8)
             }
@@ -315,7 +342,7 @@ struct WeekBoardCard: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(segment.firstName), \(time)")
+        .accessibilityLabel("\(segment.firstName), \(time)–\(endTime)")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("week.segment")
     }

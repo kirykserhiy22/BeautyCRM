@@ -680,3 +680,4 @@
 "home.windows.emptyText" = "Hier siehst du deine freie Zeit für diese und nächste Woche – so kannst du Kundinnen sofort sagen, wann ein Termin geht. Leg deinen ersten Termin an.";
 "calendar.mode.week" = "Woche";
 "calendar.mode.month" = "Monat";
+"clients.visitHistory" = "Besuchsverlauf";

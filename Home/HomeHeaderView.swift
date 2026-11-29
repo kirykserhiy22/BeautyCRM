@@ -20,29 +20,35 @@ struct HomeHeaderView: View {
 
     var body: some View {
 
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .center, spacing: 12) {
 
-            Text(formattedDate)
-                .font(.title2.bold())
-                .foregroundColor(colors.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            VStack(alignment: .leading, spacing: 2) {
+
+                Text(formattedDate)
+                    .font(.title2.bold())
+                    .foregroundColor(colors.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+
+                if totalToday > 0 {
+                    Text(
+                        String(
+                            format: localization.localizedString(for: "home.progress"),
+                            locale: localization.locale,
+                            completedToday,
+                            totalToday
+                        )
+                    )
+                    .font(.subheadline)
+                    .foregroundColor(colors.textSecondary)
+                    .lineLimit(1)
+                }
+            }
 
             Spacer(minLength: 8)
 
-            if totalToday > 0 {
-                Text(
-                    String(
-                        format: localization.localizedString(for: "home.progress"),
-                        locale: localization.locale,
-                        completedToday,
-                        totalToday
-                    )
-                )
-                .font(.subheadline)
-                .foregroundColor(colors.textSecondary)
-                .lineLimit(1)
-            }
+            // Фірмовий знак — завжди в шапці Головної
+            BrandMarkView(letters: colors.textPrimary, brush: colors.accent, size: 44)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

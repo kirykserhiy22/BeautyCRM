@@ -45,11 +45,24 @@ enum WeekBoard {
         guard let week = calendar.dateInterval(of: .weekOfYear, for: reference) else {
             return []
         }
+        return days(appointments: appointments, dayOffKeys: dayOffKeys, from: week.start, now: now, calendar: calendar)
+    }
 
+    // `count` днів поспіль від `start` (міні-тиждень на Головній починається з сьогодні)
+    static func days(
+        appointments: [Appointment],
+        dayOffKeys: Set<String>,
+        from start: Date,
+        count: Int = 7,
+        now: Date = Date(),
+        calendar: Calendar = AnalyticsEngine.calendar()
+    ) -> [WeekDay] {
+
+        let first = calendar.startOfDay(for: start)
         let visible = appointments.filter { $0.status == .active || $0.status == .completed }
 
-        return (0..<7).compactMap { offset in
-            guard let day = calendar.date(byAdding: .day, value: offset, to: week.start),
+        return (0..<count).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: first),
                   let next = calendar.date(byAdding: .day, value: 1, to: day) else {
                 return nil
             }
