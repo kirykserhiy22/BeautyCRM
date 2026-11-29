@@ -681,3 +681,6 @@
 "calendar.mode.week" = "Tydzień";
 "calendar.mode.month" = "Miesiąc";
 "clients.visitHistory" = "Historia wizyt";
+"appointment.outsideHours.title" = "Poza godzinami pracy";
+"appointment.outsideHours.message" = "Twoje godziny pracy to %@. Zapisać mimo to?";
+"appointment.outsideHours.confirm" = "Zapisz";

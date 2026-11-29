@@ -63,7 +63,8 @@ struct DayTimelineView: View {
 
         let items = items
         let compress = drag == nil && compressesFreeTime
-        let hours = hourRange(items, compact: compress)
+        // Без перетягування — рамка робочого дня з налаштувань (і записи поза нею)
+        let hours = hourRange(items, compact: drag == nil)
         // Під час перетягування — увесь день без стискання
         let gaps = compress ? DayTimelineLayout.freeGaps(items: items, hours: hours) : []
         let placements = DayTimelineLayout.placements(for: items)
@@ -142,10 +143,9 @@ struct DayTimelineView: View {
 
     // На скільки виростає шкала над хвилиною, коли стиснута стає повною (на весь день без стискань)
     private func expandedShift(items: [TimelineItem], minute: Int) -> CGFloat {
-        guard compressesFreeTime else { return 0 }
         let compact = hourRange(items, compact: true)
         let full = hourRange(items, compact: false)
-        let gaps = DayTimelineLayout.freeGaps(items: items, hours: compact)
+        let gaps = compressesFreeTime ? DayTimelineLayout.freeGaps(items: items, hours: compact) : []
         return y(minute: minute, lowerHour: full.lowerBound, gaps: [])
             - y(minute: minute, lowerHour: compact.lowerBound, gaps: gaps)
     }

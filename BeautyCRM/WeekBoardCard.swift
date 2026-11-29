@@ -256,7 +256,19 @@ struct WeekBoardCard: View {
                         let total = (hours.upperBound - hours.lowerBound) * 60
                         let minute = hours.lowerBound * 60 + Int(location.y / candleHeight * CGFloat(total))
                         withAnimation(.easeOut(duration: 0.15)) {
-                            if let gap = WeekBoard.freeGap(atMinute: minute, day: day, hours: hours, calendar: calendar) {
+                            // Перший тап — вибрати день (вся свічка, «+» на вільних місцях),
+                            // наступний — вільний проміжок, куди торкнулись
+                            let dayChosen: Bool = {
+                                switch selection {
+                                case .day(let date): return calendar.isDate(date, inSameDayAs: day.day)
+                                case .gap(let gap): return calendar.isDate(gap.day, inSameDayAs: day.day)
+                                default: return false
+                                }
+                            }()
+                            if !dayChosen {
+                                selection = .day(day.day)
+                                expandedInDay = nil
+                            } else if let gap = WeekBoard.freeGap(atMinute: minute, day: day, hours: hours, calendar: calendar) {
                                 selection = .gap(gap)
                             } else {
                                 selection = .day(day.day)
@@ -272,6 +284,10 @@ struct WeekBoardCard: View {
 
                 ForEach(day.segments) { segment in
                     segmentView(segment, hours: hours, width: geometry.size.width)
+                }
+
+                if isSelectedDay {
+                    freeSpotMarkers(day, hours: hours)
                 }
 
                 if case let .gap(gap) = selection, calendar.isDate(gap.day, inSameDayAs: day.day) {
@@ -359,6 +375,24 @@ struct WeekBoardCard: View {
         .accessibilityIdentifier("week.segment")
     }
 
+
+    // Вибраний день: «+» посередині кожного вільного місця від 30 хв
+    private func freeSpotMarkers(_ day: WeekDay, hours: ClosedRange<Int>) -> some View {
+        let spots = WeekBoard.freeWindows(days: [day], hours: hours, minimumMinutes: 30, calendar: calendar)
+        return ZStack(alignment: .top) {
+            ForEach(spots, id: \.self) { spot in
+                let middle = y(minute: (spot.lower + spot.upper) / 2, hours: hours)
+                Image(systemName: "plus")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(WeekPalette.glassText)
+                    .frame(width: 20, height: 20)
+                    .background(Circle().fill(Color.white.opacity(0.85)))
+                    .offset(y: middle - 10)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .allowsHitTesting(false)
+    }
 
     // Вільний проміжок пунктиром з «+»; тап — форма запису (час майстер виставляє там)
     private func gapView(_ gap: FreeGap, hours: ClosedRange<Int>, width: CGFloat) -> some View {

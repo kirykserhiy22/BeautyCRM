@@ -681,3 +681,6 @@
 "calendar.mode.week" = "Week";
 "calendar.mode.month" = "Month";
 "clients.visitHistory" = "Visit history";
+"appointment.outsideHours.title" = "Outside working hours";
+"appointment.outsideHours.message" = "Your working hours are %@. Book anyway?";
+"appointment.outsideHours.confirm" = "Book";

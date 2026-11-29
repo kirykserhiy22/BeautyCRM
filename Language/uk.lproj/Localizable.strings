@@ -682,3 +682,6 @@
 "calendar.mode.week" = "Тиждень";
 "calendar.mode.month" = "Місяць";
 "clients.visitHistory" = "Історія візитів";
+"appointment.outsideHours.title" = "Поза робочими годинами";
+"appointment.outsideHours.message" = "Ваші робочі години — %@. Все одно записати?";
+"appointment.outsideHours.confirm" = "Записати";

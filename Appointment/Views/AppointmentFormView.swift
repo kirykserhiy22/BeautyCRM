@@ -101,6 +101,7 @@ struct AppointmentFormView: View {
     // не повинен на мить показатися «зайнятим часом» сам для себе
     @State private var didSave = false
     @State private var showDayOffWarning = false
+    @State private var showHoursWarning = false
 
     // Як виглядала форма відразу після відкриття — щоб знати, чи щось змінили
     @State private var initialSnapshot: String?
@@ -200,10 +201,25 @@ struct AppointmentFormView: View {
             ) {
                 Button(localization.localizedString(for: "common.cancel"), role: .cancel) {}
                 Button(localization.localizedString(for: "appointment.dayOff.confirm")) {
-                    saveAppointment()
+                    saveCheckingHours()
                 }
             } message: {
                 Text(localization.localizedString(for: "appointment.dayOff.message"))
+            }
+            // Поза робочими годинами — можна, але питаємо
+            .alert(
+                localization.localizedString(for: "appointment.outsideHours.title"),
+                isPresented: $showHoursWarning
+            ) {
+                Button(localization.localizedString(for: "common.cancel"), role: .cancel) {}
+                Button(localization.localizedString(for: "appointment.outsideHours.confirm")) {
+                    saveAppointment()
+                }
+            } message: {
+                Text(String(
+                    format: localization.localizedString(for: "appointment.outsideHours.message"),
+                    ownWorkingHours.rangeText
+                ))
             }
             .sheet(isPresented: $showServicePicker) {
 
@@ -742,7 +758,7 @@ private extension AppointmentFormView {
             if needsDayOffWarning {
                 showDayOffWarning = true
             } else {
-                saveAppointment()
+                saveCheckingHours()
             }
         } label: {
 
@@ -834,6 +850,29 @@ private extension AppointmentFormView {
         }
 
         return true
+    }
+
+    private var ownWorkingHours: DayTimeScale {
+        .workingHours(profiles.first { $0.authUserID == appState.session.userID })
+    }
+
+    // Новий запис (або змінений час) поза робочими годинами з налаштувань
+    private var needsHoursWarning: Bool {
+        guard AppointmentEngine.isOutsideWorkingHours(start: date, duration: duration, workingHours: ownWorkingHours) else {
+            return false
+        }
+        if case .edit(let appointment) = mode {
+            return appointment.startDate != date || appointment.duration != duration
+        }
+        return true
+    }
+
+    private func saveCheckingHours() {
+        if needsHoursWarning {
+            showHoursWarning = true
+        } else {
+            saveAppointment()
+        }
     }
 
     private var editingAppointmentID: UUID? {

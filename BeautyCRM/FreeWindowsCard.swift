@@ -60,17 +60,10 @@ struct FreeWindowsCard: View {
                     .font(.headline)
                     .foregroundColor(colors.textPrimary)
                 Spacer()
-                Button {
-                    openCalendar(on: now)
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(localization.localizedString(for: "calendar.mode.week"))
-                        Image(systemName: "chevron.right").font(.caption.bold())
-                    }
-                    .font(.subheadline)
+                // Який місяць зараз видно в міні-тижні (свайп — інші дні)
+                Text(monthTitle(rolling))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundColor(colors.accent)
-                }
-                .accessibilityIdentifier("home.windows.week")
             }
 
             miniWeek(rolling)
@@ -131,9 +124,8 @@ struct FreeWindowsCard: View {
                             .frame(height: 40)
                             .overlay(
                                 Capsule(style: .continuous)
-                                    .inset(by: -2)
-                                    .stroke(isToday ? colors.textMuted : Color.clear,
-                                            style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                                    .inset(by: -3)
+                                    .stroke(isToday ? colors.accent : Color.clear, lineWidth: 2.5)
                             )
                         Text("\(calendar.component(.day, from: day.day))")
                             .font(.caption.weight(.semibold))
@@ -181,6 +173,16 @@ struct FreeWindowsCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("home.window")
+    }
+
+    private func monthTitle(_ days: [WeekDay]) -> String {
+        let months = days.map { day -> String in
+            let month = AppFormatting.template("LLLL", day.day, locale: localization.locale)
+            return month.prefix(1).uppercased() + month.dropFirst()
+        }
+        var unique: [String] = []
+        for month in months where !unique.contains(month) { unique.append(month) }
+        return unique.joined(separator: " – ")
     }
 
     private func dayTitle(_ day: Date) -> String {

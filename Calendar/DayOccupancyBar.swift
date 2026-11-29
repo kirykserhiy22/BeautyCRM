@@ -36,6 +36,11 @@ struct DayTimeScale: nonisolated Equatable {
     )
 
 
+    // «10:00–16:30»
+    var rangeText: String {
+        String(format: "%d:%02d–%d:%02d", startMinute / 60, startMinute % 60, endMinute / 60, endMinute % 60)
+    }
+
     // Робочі години майстра з профілю (або за замовчуванням)
     static func workingHours(
         _ profile: UserProfile?

@@ -89,4 +89,12 @@ final class WeekBoardTests: XCTestCase {
         XCTAssertEqual(windows.map { [$0.lower, $0.upper] }, [[12 * 60, 20 * 60], [8 * 60, 9 * 60], [17 * 60, 20 * 60]])
         XCTAssertEqual(windows.first?.day, F.date(2026, 11, 25, 0))
     }
+
+    func testOutsideWorkingHours() {
+        let hours = DayTimeScale(startMinute: 10 * 60, endMinute: 16 * 60 + 30, isFlexible: true)
+        XCTAssertFalse(AppointmentEngine.isOutsideWorkingHours(start: F.date(2026, 12, 1, 10), duration: 60, workingHours: hours))
+        XCTAssertTrue(AppointmentEngine.isOutsideWorkingHours(start: F.date(2026, 12, 1, 9), duration: 60, workingHours: hours), "Раніше")
+        XCTAssertTrue(AppointmentEngine.isOutsideWorkingHours(start: F.date(2026, 12, 1, 16), duration: 60, workingHours: hours), "Кінець після 16:30")
+        XCTAssertEqual(hours.rangeText, "10:00–16:30")
+    }
 }

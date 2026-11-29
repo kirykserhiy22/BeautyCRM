@@ -682,3 +682,6 @@
 "calendar.mode.week" = "Týden";
 "calendar.mode.month" = "Měsíc";
 "clients.visitHistory" = "Historie návštěv";
+"appointment.outsideHours.title" = "Mimo pracovní dobu";
+"appointment.outsideHours.message" = "Vaše pracovní doba je %@. Přesto objednat?";
+"appointment.outsideHours.confirm" = "Objednat";
