@@ -739,3 +739,4 @@
 "expenses.title.placeholder.nail_artist" = "Name, e.g. “Gel polish and base”";
 "expenses.title.placeholder.lash_brow_artist" = "Name, e.g. “Lashes and glue”";
 "analytics.dormant.lastVisit" = "Last visit: %@";
+"profit.chart.hint.months" = "Grey — months at a loss";

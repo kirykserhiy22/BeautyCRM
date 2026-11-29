@@ -393,9 +393,12 @@ struct ProfitTabView<ChartView: View>: View {
                 Text(localized(chartTitleKey))
                     .font(.headline)
                     .foregroundColor(colors.textPrimary)
-                Text(localized("profit.chart.hint"))
-                    .font(.caption)
-                    .foregroundColor(colors.textSecondary)
+                // Підказка лише коли є стовпчики в мінусі: «дні» або «місяці» (рік)
+                if profit.chart.contains(where: { $0.profit < 0 }) {
+                    Text(localized(chartTitleKey == "profit.chart.byMonth" ? "profit.chart.hint.months" : "profit.chart.hint"))
+                        .font(.caption)
+                        .foregroundColor(colors.textSecondary)
+                }
             }
 
             chart

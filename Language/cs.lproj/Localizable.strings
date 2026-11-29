@@ -740,3 +740,4 @@
 "expenses.title.placeholder.nail_artist" = "Název, např. „Gel lak a báze“";
 "expenses.title.placeholder.lash_brow_artist" = "Název, např. „Řasy a lepidlo“";
 "analytics.dormant.lastVisit" = "Poslední návštěva: %@";
+"profit.chart.hint.months" = "Šedě — měsíce v minusu";

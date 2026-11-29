@@ -740,3 +740,4 @@
 "expenses.title.placeholder.nail_artist" = "Назва, напр. «Гель-лаки й база»";
 "expenses.title.placeholder.lash_brow_artist" = "Назва, напр. «Вії та клей»";
 "analytics.dormant.lastVisit" = "Останній візит: %@";
+"profit.chart.hint.months" = "Сірим — місяці в мінусі";
