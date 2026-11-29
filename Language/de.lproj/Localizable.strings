@@ -727,9 +727,9 @@
 "profit.net" = "Reingewinn";
 "profit.margin" = "Marge";
 "profit.margin.hint" = "Anteil der Einnahmen, der dir bleibt";
-"profit.chart.byDay" = "Gewinn pro Tag";
-"profit.chart.byMonth" = "Gewinn pro Monat";
-"profit.chart.hint" = "Grau – Tage im Minus";
+"profit.chart.byDay" = "Einnahmen und Ausgaben pro Tag";
+"profit.chart.byMonth" = "Einnahmen und Ausgaben pro Monat";
+"profit.chart.hint" = "Nach oben – Einnahmen, nach unten – Ausgaben";
 "profit.split" = "Wohin das Geld geht";
 "profit.split.revenue" = "Einnahmen";
 "profit.split.expenses" = "Ausgaben";
@@ -739,4 +739,3 @@
 "expenses.title.placeholder.nail_artist" = "Name, z. B. „Gellack und Base“";
 "expenses.title.placeholder.lash_brow_artist" = "Name, z. B. „Wimpern und Kleber“";
 "analytics.dormant.lastVisit" = "Letzter Besuch: %@";
-"profit.chart.hint.months" = "Grau – Monate im Minus";

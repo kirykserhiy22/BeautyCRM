@@ -728,9 +728,9 @@
 "profit.net" = "Чистий прибуток";
 "profit.margin" = "Маржа";
 "profit.margin.hint" = "Яка частка доходу лишається вам";
-"profit.chart.byDay" = "Прибуток по днях";
-"profit.chart.byMonth" = "Прибуток по місяцях";
-"profit.chart.hint" = "Сірим — дні в мінусі";
+"profit.chart.byDay" = "Дохід і витрати по днях";
+"profit.chart.byMonth" = "Дохід і витрати по місяцях";
+"profit.chart.hint" = "Угору — дохід, униз — витрати";
 "profit.split" = "Куди йдуть гроші";
 "profit.split.revenue" = "Дохід";
 "profit.split.expenses" = "Витрати";
@@ -740,4 +740,3 @@
 "expenses.title.placeholder.nail_artist" = "Назва, напр. «Гель-лаки й база»";
 "expenses.title.placeholder.lash_brow_artist" = "Назва, напр. «Вії та клей»";
 "analytics.dormant.lastVisit" = "Останній візит: %@";
-"profit.chart.hint.months" = "Сірим — місяці в мінусі";

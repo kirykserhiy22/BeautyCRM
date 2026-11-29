@@ -728,9 +728,9 @@
 "profit.net" = "Čistý zisk";
 "profit.margin" = "Marže";
 "profit.margin.hint" = "Jaký podíl příjmu vám zůstane";
-"profit.chart.byDay" = "Zisk po dnech";
-"profit.chart.byMonth" = "Zisk po měsících";
-"profit.chart.hint" = "Šedě — dny v minusu";
+"profit.chart.byDay" = "Příjmy a výdaje po dnech";
+"profit.chart.byMonth" = "Příjmy a výdaje po měsících";
+"profit.chart.hint" = "Nahoru — příjem, dolů — výdaje";
 "profit.split" = "Kam jdou peníze";
 "profit.split.revenue" = "Příjem";
 "profit.split.expenses" = "Výdaje";
@@ -740,4 +740,3 @@
 "expenses.title.placeholder.nail_artist" = "Název, např. „Gel lak a báze“";
 "expenses.title.placeholder.lash_brow_artist" = "Název, např. „Řasy a lepidlo“";
 "analytics.dormant.lastVisit" = "Poslední návštěva: %@";
-"profit.chart.hint.months" = "Šedě — měsíce v minusu";

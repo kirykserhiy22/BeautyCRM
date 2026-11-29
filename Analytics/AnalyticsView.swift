@@ -302,9 +302,6 @@ struct AnalyticsView: View {
         if let summary = makeSummary(), let spent = makeExpenseSummary() {
 
             let profit = AnalyticsEngine.profit(revenue: summary, expenses: spent)
-            let points = profit.chart.map {
-                AnalyticsChartItem(date: $0.date, revenue: $0.profit, count: 0)
-            }
 
             ProfitTabView(
                 profit: profit,
@@ -312,7 +309,7 @@ struct AnalyticsView: View {
                 chartTitleKey: selectedPeriod == .year ? "profit.chart.byMonth" : "profit.chart.byDay",
                 selected: profit.chart.first { $0.date == selectedChartDate },
                 selectionTitle: selectionTitle,
-                chart: chartWithRoundedNegatives(points),
+                chart: profitChart(profit.chart),
                 onAdd: { expenseEditor = ExpenseEditor(expense: nil) }
             )
         }
@@ -827,7 +824,7 @@ struct AnalyticsView: View {
 
         return Chart(Array(items.enumerated()), id: \.element.date) { index, item in
 
-            // Від нуля до значення (yStart/yEnd): так заокругленим лишається вільний кінець і в мінусі
+            // Від нуля до значення (yStart/yEnd): стовпчик заокруглений з обох кінців, як свічки в Календарі
             BarMark(
                 x: .value(
                     localized("analytics.chart.date"),
@@ -841,8 +838,7 @@ struct AnalyticsView: View {
                 width: .ratio(0.7)
             )
             .foregroundStyle(
-                // День у мінусі (вкладка «Прибуток») — сірий
-                (item.revenue < 0 ? colors.textSecondary : colors.accent)
+                colors.accent
                     .opacity(selectedChartDate == nil || selectedChartDate == item.date ? 1 : 0.3)
             )
             .cornerRadius(4)
@@ -882,22 +878,59 @@ struct AnalyticsView: View {
     }
 
 
-    // Графік зі стовпчиками в мінус (вкладка «Прибуток»): трохи місця над і під нулем,
-    // інакше край області графіка зрізає заокруглення стовпчика
-    @ViewBuilder
-    private func chartWithRoundedNegatives(_ items: [AnalyticsChartItem]) -> some View {
+    // «Прибуток»: дохід угору (рожевий), витрати вниз (сірий) — у кожного дня (місяця) поруч
+    private func profitChart(_ points: [ProfitChartPoint]) -> some View {
 
-        let values = items.map(\.value)
-        let low = min(values.min() ?? 0, 0)
-        let high = max(values.max() ?? 0, 0)
+        // Для вибору стовпчика й підписів — ті самі «клітинки», що в графіку доходу
+        let items = points.map { AnalyticsChartItem(date: $0.date, revenue: $0.profit, count: 0) }
 
-        if low < 0 {
-            let pad = (high - low) * 0.05
-            revenueChart(items)
-                .chartYScale(domain: (low - pad)...(high + pad))
-        } else {
-            revenueChart(items)
+        return Chart(Array(points.enumerated()), id: \.element.date) { index, point in
+
+            let isActive = selectedChartDate == nil || selectedChartDate == point.date
+
+            if point.revenue > 0 {
+                BarMark(
+                    x: .value(localized("analytics.chart.date"), String(index)),
+                    yStart: .value(localized("analytics.chart.revenue"), 0),
+                    yEnd: .value(localized("analytics.chart.revenue"), point.revenue.doubleValue),
+                    width: .ratio(0.7)
+                )
+                .foregroundStyle(colors.accent.opacity(isActive ? 1 : 0.3))
+                .cornerRadius(4)
+            }
+
+            if point.expenses > 0 {
+                BarMark(
+                    x: .value(localized("analytics.chart.date"), String(index)),
+                    yStart: .value(localized("analytics.chart.revenue"), 0),
+                    yEnd: .value(localized("analytics.chart.revenue"), -point.expenses.doubleValue),
+                    width: .ratio(0.7)
+                )
+                .foregroundStyle(colors.textSecondary.opacity(isActive ? 0.7 : 0.25))
+                .cornerRadius(4)
+            }
         }
+        .chartXAxis {
+            AxisMarks(values: xAxisLabelKeys(count: items.count)) { value in
+                AxisValueLabel {
+                    if let key = value.as(String.self), let index = Int(key), items.indices.contains(index) {
+                        Text(axisLabel(for: items[index].date))
+                            .font(.caption2)
+                            .foregroundColor(colors.textSecondary)
+                    }
+                }
+            }
+        }
+        .chartYAxis(.hidden)
+        .chartOverlay { proxy in
+            GeometryReader { geometry in
+                ChartScrubGesture(
+                    onTap: { selectBar(at: $0, proxy: proxy, geometry: geometry, items: items) },
+                    onScrub: { scrubBar(at: $0, proxy: proxy, geometry: geometry, items: items) }
+                )
+            }
+        }
+        .frame(height: 150)
     }
 
 

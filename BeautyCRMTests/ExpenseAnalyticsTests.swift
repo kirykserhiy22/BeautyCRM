@@ -139,6 +139,10 @@ final class ExpenseAnalyticsTests: XCTestCase {
         XCTAssertEqual(profit.chart.count, 30)
         XCTAssertEqual(profit.chart[1].profit, 1100)   // 2 листопада: 1500 − 400
         XCTAssertEqual(profit.chart[19].profit, -320)  // 20 листопада: лише витрата
+        XCTAssertEqual(profit.chart[1].revenue, 1500)
+        XCTAssertEqual(profit.chart[1].expenses, 400)
+        XCTAssertEqual(profit.chart[19].revenue, 0)
+        XCTAssertEqual(profit.chart[19].expenses, 320)
     }
 
     func testLossAndNoRevenue() throws {

@@ -727,9 +727,9 @@
 "profit.net" = "Zysk netto";
 "profit.margin" = "Marża";
 "profit.margin.hint" = "Jaka część przychodu zostaje dla Ciebie";
-"profit.chart.byDay" = "Zysk dziennie";
-"profit.chart.byMonth" = "Zysk miesięcznie";
-"profit.chart.hint" = "Na szaro — dni na minusie";
+"profit.chart.byDay" = "Przychody i wydatki dziennie";
+"profit.chart.byMonth" = "Przychody i wydatki miesięcznie";
+"profit.chart.hint" = "W górę — przychód, w dół — wydatki";
 "profit.split" = "Na co idą pieniądze";
 "profit.split.revenue" = "Przychód";
 "profit.split.expenses" = "Wydatki";
@@ -739,4 +739,3 @@
 "expenses.title.placeholder.nail_artist" = "Nazwa, np. „Lakiery hybrydowe i baza”";
 "expenses.title.placeholder.lash_brow_artist" = "Nazwa, np. „Rzęsy i klej”";
 "analytics.dormant.lastVisit" = "Ostatnia wizyta: %@";
-"profit.chart.hint.months" = "Na szaro — miesiące na minusie";

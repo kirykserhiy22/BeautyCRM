@@ -52,7 +52,11 @@ struct ProfitSummary: Equatable {
 
 struct ProfitChartPoint: Equatable {
     let date: Date
+    // Дохід − витрати за цей день (місяць)
     let profit: Decimal
+    // Для графіка: дохід угору, витрати вниз
+    let revenue: Decimal
+    let expenses: Decimal
 }
 
 
@@ -144,7 +148,8 @@ extension AnalyticsEngine {
             marginPercent: percent(profit),
             expensePercent: percent(expenses.total),
             chart: revenue.chart.map {
-                ProfitChartPoint(date: $0.date, profit: $0.revenue - (spentByDate[$0.date] ?? 0))
+                let spent = spentByDate[$0.date] ?? 0
+                return ProfitChartPoint(date: $0.date, profit: $0.revenue - spent, revenue: $0.revenue, expenses: spent)
             }
         )
     }

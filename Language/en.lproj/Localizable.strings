@@ -727,9 +727,9 @@
 "profit.net" = "Net profit";
 "profit.margin" = "Margin";
 "profit.margin.hint" = "Share of income you keep";
-"profit.chart.byDay" = "Profit by day";
-"profit.chart.byMonth" = "Profit by month";
-"profit.chart.hint" = "Grey — days at a loss";
+"profit.chart.byDay" = "Income and expenses by day";
+"profit.chart.byMonth" = "Income and expenses by month";
+"profit.chart.hint" = "Up — income, down — expenses";
 "profit.split" = "Where the money goes";
 "profit.split.revenue" = "Income";
 "profit.split.expenses" = "Expenses";
@@ -739,4 +739,3 @@
 "expenses.title.placeholder.nail_artist" = "Name, e.g. “Gel polish and base”";
 "expenses.title.placeholder.lash_brow_artist" = "Name, e.g. “Lashes and glue”";
 "analytics.dormant.lastVisit" = "Last visit: %@";
-"profit.chart.hint.months" = "Grey — months at a loss";
