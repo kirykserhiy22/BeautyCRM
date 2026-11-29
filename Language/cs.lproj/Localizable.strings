@@ -711,7 +711,7 @@
 "expenses.category.other" = "Ostatní";
 "expenses.amount" = "Částka";
 "expenses.category" = "Kategorie";
-"expenses.title.placeholder" = "Název, např. „Barva Wella“";
+"expenses.title.placeholder" = "Název, např. „Nájem za prosinec“";
 "expenses.date" = "Datum";
 "expenses.save" = "Uložit";
 "expenses.delete" = "Smazat výdaj";
@@ -736,3 +736,6 @@
 "profit.split.expenses" = "Výdaje";
 "profit.split.net" = "Čistého";
 "expenses.editAction" = "Upravit";
+"expenses.title.placeholder.hair_stylist" = "Název, např. „Barva a oxidant“";
+"expenses.title.placeholder.nail_artist" = "Název, např. „Gel lak a báze“";
+"expenses.title.placeholder.lash_brow_artist" = "Název, např. „Řasy a lepidlo“";

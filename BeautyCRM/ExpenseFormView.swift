@@ -20,6 +20,7 @@ struct ExpenseFormView: View {
     @Environment(\.modelContext) private var context
     @EnvironmentObject var theme: ThemeManager
     @EnvironmentObject var localization: LocalizationManager
+    @EnvironmentObject var profession: ProfessionManager
 
     @State private var amount: Decimal?
     @State private var title: String
@@ -42,6 +43,11 @@ struct ExpenseFormView: View {
         _title = State(initialValue: expense?.title ?? "")
         _category = State(initialValue: expense?.category ?? .materials)
         _date = State(initialValue: expense?.date ?? defaultDate)
+    }
+
+    // Приклад назви під спеціалізацію майстра; без спеціалізації — нейтральний
+    private var titlePlaceholder: String {
+        localized(profession.current.map { "expenses.title.placeholder.\($0.rawValue)" } ?? "expenses.title.placeholder")
     }
 
     // Сума обов'язкова й більша за нуль; невалідний текст у полі дає nil
@@ -81,7 +87,7 @@ struct ExpenseFormView: View {
                 .brandRows(colors)
 
                 Section {
-                    TextField(localized("expenses.title.placeholder"), text: $title)
+                    TextField(titlePlaceholder, text: $title)
                         .accessibilityIdentifier("expense.title")
 
                     DatePicker(

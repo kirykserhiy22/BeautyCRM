@@ -710,7 +710,7 @@
 "expenses.category.other" = "Other";
 "expenses.amount" = "Amount";
 "expenses.category" = "Category";
-"expenses.title.placeholder" = "Name, e.g. “Wella dye”";
+"expenses.title.placeholder" = "Name, e.g. “December rent”";
 "expenses.date" = "Date";
 "expenses.save" = "Save";
 "expenses.delete" = "Delete expense";
@@ -735,3 +735,6 @@
 "profit.split.expenses" = "Expenses";
 "profit.split.net" = "Net";
 "expenses.editAction" = "Edit";
+"expenses.title.placeholder.hair_stylist" = "Name, e.g. “Hair dye and developer”";
+"expenses.title.placeholder.nail_artist" = "Name, e.g. “Gel polish and base”";
+"expenses.title.placeholder.lash_brow_artist" = "Name, e.g. “Lashes and glue”";

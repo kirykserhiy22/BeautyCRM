@@ -333,14 +333,24 @@ enum DemoData {
             context.insert(expense)
             expenseIDs.append(expense.id)
         }
+        // Назви під спеціалізацію: робоче місце, основні матеріали, дрібниці, курс, інструмент
+        let names: (place: String, main: String, small: String, course: String, tool: String)
+        switch profession ?? .hairStylist {
+        case .hairStylist:
+            names = ("Оренда крісла", "Фарба й оксиди", "Рукавички, фольга", "Курс з колористики", "Ножиці")
+        case .nailArtist:
+            names = ("Оренда місця", "Гель-лаки й база", "Пилки, бафи", "Курс з дизайну нігтів", "Фрези")
+        case .lashBrowArtist:
+            names = ("Оренда кабінету", "Вії та клей", "Патчі, мікробраші", "Курс з ламінування", "Пінцети")
+        }
         for monthsAgo in 0..<6 {
-            spend(monthsAgo, day: 1, 400, "Оренда крісла", .rent)
-            spend(monthsAgo, day: 8, 85 + Decimal(monthsAgo * 5), "Фарба і оксиди", .materials)
-            spend(monthsAgo, day: 20, 30, "Рукавички, фольга", .materials)
+            spend(monthsAgo, day: 1, 400, names.place, .rent)
+            spend(monthsAgo, day: 8, 85 + Decimal(monthsAgo * 5), names.main, .materials)
+            spend(monthsAgo, day: 20, 30, names.small, .materials)
         }
         spend(0, day: 3, 50, "Реклама в Instagram", .marketing)
-        spend(1, day: 14, 120, "Курс з колористики", .education)
-        spend(2, day: 11, 65, "Ножиці", .tools)
+        spend(1, day: 14, 120, names.course, .education)
+        spend(2, day: 11, 65, names.tool, .tools)
         snapshot.expenses = expenseIDs
 
         context.saveReportingErrors()

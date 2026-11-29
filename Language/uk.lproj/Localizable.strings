@@ -711,7 +711,7 @@
 "expenses.category.other" = "Інше";
 "expenses.amount" = "Сума";
 "expenses.category" = "Категорія";
-"expenses.title.placeholder" = "Назва, напр. «Фарба Wella»";
+"expenses.title.placeholder" = "Назва, напр. «Оренда за грудень»";
 "expenses.date" = "Дата";
 "expenses.save" = "Зберегти";
 "expenses.delete" = "Видалити витрату";
@@ -736,3 +736,6 @@
 "profit.split.expenses" = "Витрати";
 "profit.split.net" = "Чистими";
 "expenses.editAction" = "Редагувати";
+"expenses.title.placeholder.hair_stylist" = "Назва, напр. «Фарба й оксиди»";
+"expenses.title.placeholder.nail_artist" = "Назва, напр. «Гель-лаки й база»";
+"expenses.title.placeholder.lash_brow_artist" = "Назва, напр. «Вії та клей»";
