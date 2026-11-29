@@ -102,6 +102,9 @@ struct ExpensesTabView<ChartView: View>: View {
     @EnvironmentObject var localization: LocalizationManager
     @EnvironmentObject var currency: CurrencyManager
 
+    // Витрата, яку просять видалити (чекає підтвердження)
+    @State private var pendingDelete: Expense?
+
     private var colors: ThemeColors {
         theme.colors(for: theme.currentTheme)
     }
@@ -173,41 +176,71 @@ struct ExpensesTabView<ChartView: View>: View {
     }
 
 
+    // Кожна витрата — окрема картка: тап або «…» → «Редагувати» відкриває форму, «Видалити» — з підтвердженням
     private var listCard: some View {
 
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 10) {
 
             Text(localized("expenses.list"))
                 .font(.headline)
                 .foregroundColor(colors.textPrimary)
-                .padding(.bottom, 6)
+                .padding(.horizontal, 4)
+                .padding(.top, 4)
 
             ForEach(summary.items) { expense in
 
-                if expense.id != summary.items.first?.id {
-                    Divider().overlay(colors.divider)
-                }
+                HStack(spacing: 4) {
 
-                Button {
-                    onEdit(expense)
-                } label: {
-                    row(expense)
-                }
-                .buttonStyle(.plain)
-                .contextMenu {
-                    Button(role: .destructive) {
-                        onDelete(expense)
+                    Button {
+                        onEdit(expense)
                     } label: {
-                        Label(localized("expenses.delete"), systemImage: "trash")
+                        row(expense)
                     }
+                    .buttonStyle(.plain)
+
+                    Menu {
+                        Button {
+                            onEdit(expense)
+                        } label: {
+                            Label(localized("expenses.editAction"), systemImage: "pencil")
+                        }
+                        Button(role: .destructive) {
+                            pendingDelete = expense
+                        } label: {
+                            Label(localized("expenses.delete"), systemImage: "trash")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.body.weight(.semibold))
+                            .foregroundColor(colors.textSecondary)
+                            .frame(width: 36, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("expense.menu")
                 }
+                .padding(.leading, 14)
+                .padding(.trailing, 6)
+                .padding(.vertical, 6)
+                .background(colors.card)
+                .cornerRadius(18)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(colors.card)
-        .cornerRadius(18)
         .accessibilityIdentifier("expenses.list")
+        .confirmationDialog(
+            localized("expenses.delete.confirm"),
+            isPresented: Binding(
+                get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: pendingDelete
+        ) { expense in
+            Button(localized("expenses.delete"), role: .destructive) {
+                onDelete(expense)
+                pendingDelete = nil
+            }
+        }
     }
 
 

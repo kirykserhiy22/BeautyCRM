@@ -735,3 +735,4 @@
 "profit.split.revenue" = "Příjem";
 "profit.split.expenses" = "Výdaje";
 "profit.split.net" = "Čistého";
+"expenses.editAction" = "Upravit";

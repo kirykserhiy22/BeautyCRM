@@ -735,3 +735,4 @@
 "profit.split.revenue" = "Дохід";
 "profit.split.expenses" = "Витрати";
 "profit.split.net" = "Чистими";
+"expenses.editAction" = "Редагувати";

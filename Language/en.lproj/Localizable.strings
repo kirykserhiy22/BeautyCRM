@@ -734,3 +734,4 @@
 "profit.split.revenue" = "Income";
 "profit.split.expenses" = "Expenses";
 "profit.split.net" = "Net";
+"expenses.editAction" = "Edit";

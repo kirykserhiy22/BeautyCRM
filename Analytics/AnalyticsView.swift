@@ -312,7 +312,7 @@ struct AnalyticsView: View {
                 chartTitleKey: selectedPeriod == .year ? "profit.chart.byMonth" : "profit.chart.byDay",
                 selected: profit.chart.first { $0.date == selectedChartDate },
                 selectionTitle: selectionTitle,
-                chart: revenueChart(points),
+                chart: chartWithRoundedNegatives(points),
                 onAdd: { expenseEditor = ExpenseEditor(expense: nil) }
             )
         }
@@ -394,16 +394,16 @@ struct AnalyticsView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background(isSelected ? colors.buttonPrimary : Color.clear)
-                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                        .clipShape(Capsule())
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
-        .padding(3)
+        .padding(4)
         .background(colors.card)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(Capsule())
     }
 
 
@@ -536,7 +536,7 @@ struct AnalyticsView: View {
             .background(
                 colors.card
             )
-            .cornerRadius(12)
+            .clipShape(Capsule())
         }
     }
 
@@ -597,7 +597,7 @@ struct AnalyticsView: View {
             .background(
                 colors.card
             )
-            .cornerRadius(12)
+            .clipShape(Capsule())
         }
     }
 
@@ -827,12 +827,14 @@ struct AnalyticsView: View {
 
         return Chart(Array(items.enumerated()), id: \.element.date) { index, item in
 
+            // Від нуля до значення (yStart/yEnd): так заокругленим лишається вільний кінець і в мінусі
             BarMark(
                 x: .value(
                     localized("analytics.chart.date"),
                     String(index)
                 ),
-                y: .value(
+                yStart: .value(localized("analytics.chart.revenue"), 0),
+                yEnd: .value(
                     localized("analytics.chart.revenue"),
                     item.value
                 ),
@@ -877,6 +879,25 @@ struct AnalyticsView: View {
         .frame(
             height: 120
         )
+    }
+
+
+    // Графік зі стовпчиками в мінус (вкладка «Прибуток»): трохи місця над і під нулем,
+    // інакше край області графіка зрізає заокруглення стовпчика
+    @ViewBuilder
+    private func chartWithRoundedNegatives(_ items: [AnalyticsChartItem]) -> some View {
+
+        let values = items.map(\.value)
+        let low = min(values.min() ?? 0, 0)
+        let high = max(values.max() ?? 0, 0)
+
+        if low < 0 {
+            let pad = (high - low) * 0.05
+            revenueChart(items)
+                .chartYScale(domain: (low - pad)...(high + pad))
+        } else {
+            revenueChart(items)
+        }
     }
 
 
