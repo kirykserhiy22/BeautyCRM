@@ -281,13 +281,10 @@ private extension ClientsListView {
 
     var header: some View {
 
-        TabHeader(title: localization.localizedString(for: "clients.title")) {
-
-            if !userClients.isEmpty {
-                Text("\(userClients.count)")
-                    .font(.title3)
-                    .foregroundColor(colors.textSecondary)
-            }
+        TabHeader(
+            title: localization.localizedString(for: "clients.title"),
+            badge: userClients.isEmpty ? nil : "\(userClients.count)"
+        ) {
 
             if userClients.count > 1 {
                 Button {

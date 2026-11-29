@@ -14,6 +14,8 @@ struct TabHeader<Trailing: View>: View {
 
     let title: String
     var subtitle: String? = nil
+    // Невелике число біля назви (кількість клієнтів)
+    var badge: String? = nil
     @ViewBuilder var trailing: () -> Trailing
 
     @EnvironmentObject var theme: ThemeManager
@@ -24,39 +26,48 @@ struct TabHeader<Trailing: View>: View {
 
     var body: some View {
 
-        // Заголовок завжди на тій самій висоті, навіть коли під ним є підпис (як на Головній)
-        HStack(alignment: .top, spacing: 12) {
+        // Рядок заголовка однаковий на всіх вкладках: назва, кнопки й знак — по центру рядка.
+        // Підпис (як «0 з 2 записів» на Головній) — окремим рядком нижче, назву не зсуває
+        VStack(alignment: .leading, spacing: 2) {
 
-            VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .center, spacing: 12) {
 
-                Text(title)
-                    .font(.title2.bold())
-                    .foregroundColor(colors.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundColor(colors.textSecondary)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(title)
+                        .font(.largeTitle.bold())
+                        .foregroundColor(colors.textPrimary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    if let badge {
+                        Text(badge)
+                            .font(.title2)
+                            .foregroundColor(colors.textSecondary)
+                    }
                 }
+
+                Spacer(minLength: 8)
+
+                trailing()
+
+                BrandMarkView(letters: colors.textPrimary, brush: colors.accent, size: 44)
             }
+            .frame(minHeight: 48)
 
-            Spacer(minLength: 8)
-
-            trailing()
-
-            BrandMarkView(letters: colors.textPrimary, brush: colors.accent, size: 44)
+            if let subtitle {
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundColor(colors.textSecondary)
+                    .lineLimit(1)
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: 48, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 
 extension TabHeader where Trailing == EmptyView {
 
-    init(title: String, subtitle: String? = nil) {
-        self.init(title: title, subtitle: subtitle, trailing: { EmptyView() })
+    init(title: String, subtitle: String? = nil, badge: String? = nil) {
+        self.init(title: title, subtitle: subtitle, badge: badge, trailing: { EmptyView() })
     }
 }
