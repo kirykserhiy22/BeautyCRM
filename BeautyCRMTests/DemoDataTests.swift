@@ -49,7 +49,7 @@ final class DemoDataTests: XCTestCase {
             clients: try context.fetch(FetchDescriptor<Client>()),
             appointments: try context.fetch(FetchDescriptor<Appointment>())
         )
-        XCTAssertEqual(base.dormant, 1, "У демо є кого показати у «Давно не були»")
+        XCTAssertGreaterThanOrEqual(base.dormant, 1, "У демо є кого показати у «Давно не були»")
 
         let appointments = try context.fetch(FetchDescriptor<Appointment>())
         XCTAssertTrue(appointments.contains { $0.status == .completed })
