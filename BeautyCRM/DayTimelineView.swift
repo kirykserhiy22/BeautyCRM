@@ -19,6 +19,9 @@ struct DayTimelineView: View {
     // Запис тягнуть за межі робочого дня
     var onOutsideHours: () -> Void = {}
     var onDragActive: (Bool) -> Void = { _ in }
+    // Стискати довгий вільний час у «Вільно 3 год». Зараз вимкнено: майстру зручніше
+    // бачити повну погодинну шкалу робочого дня
+    var compressesFreeTime = false
 
     @EnvironmentObject var theme: ThemeManager
     @EnvironmentObject var localization: LocalizationManager
@@ -59,9 +62,10 @@ struct DayTimelineView: View {
     var body: some View {
 
         let items = items
-        let hours = hourRange(items, compact: drag == nil)
+        let compress = drag == nil && compressesFreeTime
+        let hours = hourRange(items, compact: compress)
         // Під час перетягування — увесь день без стискання
-        let gaps = drag == nil ? DayTimelineLayout.freeGaps(items: items, hours: hours) : []
+        let gaps = compress ? DayTimelineLayout.freeGaps(items: items, hours: hours) : []
         let placements = DayTimelineLayout.placements(for: items)
 
         GeometryReader { geo in
@@ -138,6 +142,7 @@ struct DayTimelineView: View {
 
     // На скільки виростає шкала над хвилиною, коли стиснута стає повною (на весь день без стискань)
     private func expandedShift(items: [TimelineItem], minute: Int) -> CGFloat {
+        guard compressesFreeTime else { return 0 }
         let compact = hourRange(items, compact: true)
         let full = hourRange(items, compact: false)
         let gaps = DayTimelineLayout.freeGaps(items: items, hours: compact)

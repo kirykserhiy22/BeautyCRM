@@ -231,13 +231,12 @@ struct CalendarScreen: View {
     // MARK: - WEEK
 
     private var weekContent: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
+        ScrollView {
                 VStack(spacing: 12) {
                     WeekBoardCard(
                         appointments: userAppointments,
-                        scrollProxy: proxy,
                         focusDay: $focusDay,
+                        dayTimeline: { AnyView(weekDayTimeline($0)) },
                         dayOffKeys: Set(userDayOffs.map(\.dayKey)),
                         workingHours: workingHours
                     )
@@ -245,7 +244,37 @@ struct CalendarScreen: View {
                     Color.clear.frame(height: 64)
                 }
                 .padding(.horizontal)
-            }
+        }
+    }
+
+    // Шкала дня під тижневою сіткою — та сама, що в «Місяці»
+    @ViewBuilder
+    private func weekDayTimeline(_ day: Date) -> some View {
+        let ofDay = userAppointments.filter {
+            $0.status != .cancelled && $0.status != .archived
+                && Calendar.current.isDate($0.startDate, inSameDayAs: day)
+        }
+        if ofDay.isEmpty {
+            Text(localization.localizedString(for: "home.week.dayEmpty"))
+                .font(.subheadline)
+                .foregroundColor(colors.textSecondary)
+        } else {
+            DayTimelineView(
+                day: day,
+                appointments: ofDay,
+                workingHours: workingHours,
+                onSelect: { selectedAppointment = $0 },
+                onMove: { appointment, newStart in
+                    moves.move(
+                        appointment,
+                        to: newStart,
+                        existing: userAppointments,
+                        context: context,
+                        localization: localization
+                    )
+                },
+                onOutsideHours: { moves.showOutsideHours(localization: localization) }
+            )
         }
     }
     

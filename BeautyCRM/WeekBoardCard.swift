@@ -17,6 +17,8 @@ struct WeekBoardCard: View {
     var scrollProxy: ScrollViewProxy? = nil
     // Відкрити тиждень цього дня і показати його записи (з Головної)
     var focusDay: Binding<Date?>? = nil
+    // У Календарі під сіткою — шкала вибраного дня замість карток записів
+    var dayTimeline: ((Date) -> AnyView)? = nil
     let dayOffKeys: Set<String>
     let workingHours: DayTimeScale
 
@@ -129,6 +131,16 @@ struct WeekBoardCard: View {
         withAnimation(.easeOut(duration: 0.2)) {
             selection = gap.map { .gap($0) }
         }
+    }
+
+    private func dayTimelineSection(_ day: Date, _ timeline: (Date) -> AnyView) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(AppFormatting.template("EEEEdMMMM", day, locale: localization.locale))
+                .font(.headline)
+                .foregroundColor(colors.textPrimary)
+            timeline(day)
+        }
+        .transition(.opacity)
     }
 
     private func applyFocus() {
@@ -414,6 +426,16 @@ struct WeekBoardCard: View {
     private func details(_ days: [WeekDay]) -> some View {
 
         switch selection {
+
+        case .appointment(let id) where dayTimeline != nil:
+            if let appointment = appointments.first(where: { $0.id == id }), let dayTimeline {
+                dayTimelineSection(calendar.startOfDay(for: appointment.startDate), dayTimeline)
+            }
+
+        case .day(let date) where dayTimeline != nil:
+            if let dayTimeline {
+                dayTimelineSection(date, dayTimeline)
+            }
 
         case .appointment(let id):
             if let appointment = appointments.first(where: { $0.id == id }) {
