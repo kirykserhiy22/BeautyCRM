@@ -67,7 +67,7 @@ final class ProfessionTests: XCTestCase {
 
     private func makeContext() throws -> ModelContext {
         let container = try ModelContainer(
-            for: UserProfile.self, Client.self, Appointment.self, Service.self, DayOff.self,
+            for: UserProfile.self, Client.self, Appointment.self, Service.self, DayOff.self, Expense.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         SyncTracking.start()

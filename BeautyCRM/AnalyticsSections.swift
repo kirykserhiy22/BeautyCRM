@@ -19,6 +19,9 @@ struct ServiceDonutCard: View {
     let slices: [AnalyticsServiceSlice]
     // Підпис над карткою: «Листопад», «2026»…
     let periodTitle: String
+    // Ця ж діаграма показує й витрати за категоріями
+    var titleKey = "analytics.byService"
+    var identifier = "analytics.byService"
 
     @EnvironmentObject var theme: ThemeManager
     @EnvironmentObject var localization: LocalizationManager
@@ -43,7 +46,7 @@ struct ServiceDonutCard: View {
         VStack(alignment: .leading, spacing: 14) {
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(localization.localizedString(for: "analytics.byService"))
+                Text(localization.localizedString(for: titleKey))
                     .font(.headline)
                     .foregroundColor(colors.textPrimary)
                 Text(periodTitle)
@@ -90,7 +93,7 @@ struct ServiceDonutCard: View {
         .padding()
         .background(colors.card)
         .cornerRadius(18)
-        .accessibilityIdentifier("analytics.byService")
+        .accessibilityIdentifier(identifier)
     }
 
 

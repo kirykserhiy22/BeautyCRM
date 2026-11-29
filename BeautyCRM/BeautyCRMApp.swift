@@ -60,7 +60,8 @@ struct BeautyCRMApp: App {
                     Client.self,
                     Appointment.self,
                     Service.self,
-                    DayOff.self
+                    DayOff.self,
+                    Expense.self
                 ])
                 .onAppear {
                     theme.loadSavedTheme()

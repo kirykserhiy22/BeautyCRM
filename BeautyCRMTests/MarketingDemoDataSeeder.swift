@@ -27,7 +27,7 @@ final class MarketingDemoDataSeeder: XCTestCase {
         )
 
         let container = try ModelContainer(
-            for: UserProfile.self, Client.self, Appointment.self, Service.self, DayOff.self
+            for: UserProfile.self, Client.self, Appointment.self, Service.self, DayOff.self, Expense.self
         )
         let context = ModelContext(container)
         SyncTracking.start()

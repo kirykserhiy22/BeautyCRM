@@ -28,6 +28,8 @@ enum DemoStore {
         var services: [UUID] = []
         var appointments: [UUID] = []
         var dayOffs: [UUID] = []
+        // Optional: старі збережені демо (без витрат) читаються далі
+        var expenses: [UUID]? = nil
     }
 
     private static func key(_ userID: String) -> String { "demo.data.\(userID)" }
@@ -320,6 +322,27 @@ enum DemoData {
         context.insert(dayOff)
         snapshot.dayOffs.append(dayOff.id)
 
+        // Витрати за пів року: оренда щомісяця, матеріали, навчання, реклама — щоб було видно прибуток
+        var expenseIDs: [UUID] = []
+        func spend(_ monthsAgo: Int, day: Int, _ amount: Decimal, _ title: String, _ category: ExpenseCategory) {
+            let month = calendar.date(byAdding: .month, value: -monthsAgo, to: today) ?? today
+            guard let start = calendar.dateInterval(of: .month, for: month)?.start,
+                  let date = calendar.date(byAdding: .day, value: day - 1, to: start),
+                  date <= today else { return }
+            let expense = Expense(userID: userID, amount: amount, title: title, category: category, date: date, calendar: calendar)
+            context.insert(expense)
+            expenseIDs.append(expense.id)
+        }
+        for monthsAgo in 0..<6 {
+            spend(monthsAgo, day: 1, 400, "Оренда крісла", .rent)
+            spend(monthsAgo, day: 8, 85 + Decimal(monthsAgo * 5), "Фарба і оксиди", .materials)
+            spend(monthsAgo, day: 20, 30, "Рукавички, фольга", .materials)
+        }
+        spend(0, day: 3, 50, "Реклама в Instagram", .marketing)
+        spend(1, day: 14, 120, "Курс з колористики", .education)
+        spend(2, day: 11, 65, "Ножиці", .tools)
+        snapshot.expenses = expenseIDs
+
         context.saveReportingErrors()
 
         // Фото: роботи «до/після», одиночні, референси до найближчого запису
@@ -387,6 +410,11 @@ enum DemoData {
         }
         for dayOff in (try? context.fetch(FetchDescriptor<DayOff>())) ?? [] where dayOffIDs.contains(dayOff.id) {
             context.delete(dayOff)
+        }
+
+        let expenseIDs = Set(snapshot.expenses ?? [])
+        for expense in (try? context.fetch(FetchDescriptor<Expense>())) ?? [] where expenseIDs.contains(expense.id) {
+            context.delete(expense)
         }
 
         context.saveReportingErrors()

@@ -70,6 +70,9 @@ enum AccountDeletion {
         for dayOff in (try? context.fetch(FetchDescriptor<DayOff>(predicate: #Predicate { $0.userID == userID }))) ?? [] {
             context.delete(dayOff)
         }
+        for expense in (try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.userID == userID }))) ?? [] {
+            context.delete(expense)
+        }
         for profile in (try? context.fetch(FetchDescriptor<UserProfile>(predicate: #Predicate { $0.authUserID == userID }))) ?? [] {
             context.delete(profile)
         }
