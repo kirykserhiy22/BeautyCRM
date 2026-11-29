@@ -226,13 +226,7 @@ struct CalendarScreen: View {
     // Як на Головній: заголовок і фірмовий знак, під ними — невеликий перемикач
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(localization.localizedString(for: "tab.calendar"))
-                    .font(.title2.bold())
-                    .foregroundColor(colors.textPrimary)
-                Spacer()
-                BrandMarkView(letters: colors.textPrimary, brush: colors.accent, size: 40)
-            }
+            TabHeader(title: localization.localizedString(for: "tab.calendar"))
             HStack(spacing: 2) {
                 modeButton(.week, "calendar.mode.week")
                 modeButton(.month, "calendar.mode.month")
@@ -242,7 +236,7 @@ struct CalendarScreen: View {
             .accessibilityIdentifier("calendar.mode")
         }
         .padding(.horizontal)
-        .padding(.top, 8)
+        .padding(.top, 16)
         .padding(.bottom, 10)
     }
 

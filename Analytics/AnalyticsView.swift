@@ -181,6 +181,8 @@ struct AnalyticsView: View {
 
                 VStack(spacing: 20) {
 
+                    TabHeader(title: localized("analytics.title"))
+
                     headerSection
 
                     if let summary = makeSummary() {
@@ -226,6 +228,8 @@ struct AnalyticsView: View {
             }
             .background(colors.background)
             .navigationTitle(localized("analytics.title"))
+            // Заголовок малює TabHeader — однаковий на всіх вкладках
+            .toolbar(.hidden, for: .navigationBar)
             .onChange(of: selectedPeriod) { selectedChartDate = nil }
             .onChange(of: weekOffset) { selectedChartDate = nil }
             .onChange(of: selectedMonth) { selectedChartDate = nil }
