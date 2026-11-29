@@ -691,3 +691,10 @@
 "week.summary.planned" = "Заплановано: %d · Очікується: %@";
 "week.summary.ahead" = "Робочих днів попереду: %d · Вільно: %@";
 "week.dayEmptyPast" = "Записів немає.";
+"day.earned" = "зароблено";
+"day.clients" = "клієнтки";
+"day.inWork" = "в роботі";
+"day.week" = "Цей тиждень: виконано %d · %@";
+"day.tomorrowFirst" = "Перша — %@, %@ · усього записів: %d";
+"day.tomorrowFree" = "Записів немає — можна відпочити.";
+"day.remind" = "Нагадати клієнткам: %d";

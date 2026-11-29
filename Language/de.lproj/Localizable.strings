@@ -690,3 +690,10 @@
 "week.summary.planned" = "Geplant: %d · Erwartet: %@";
 "week.summary.ahead" = "Arbeitstage voraus: %d · Frei: %@";
 "week.dayEmptyPast" = "Keine Termine.";
+"day.earned" = "verdient";
+"day.clients" = "Kundinnen";
+"day.inWork" = "gearbeitet";
+"day.week" = "Diese Woche: %d erledigt · %@";
+"day.tomorrowFirst" = "Zuerst um %@, %@ · Termine: %d";
+"day.tomorrowFree" = "Keine Termine – Zeit zum Ausruhen.";
+"day.remind" = "Kundinnen erinnern: %d";

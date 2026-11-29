@@ -69,17 +69,20 @@ struct HomeView: View {
 
                         VStack(alignment: .leading, spacing: 12) {
 
-                            if let dashboardAppointment {
+                            // Усі сьогоднішні записи завершені — підсумок дня (якщо зараз не йде запис).
+                            // Незавершений старий запис — нагадуванням під ним
+                            if DayComplete.isComplete(appointments: userAppointments),
+                               dashboardAppointment.map({ !($0.startDate <= Date() && $0.endDate >= Date()) }) ?? true {
 
-                                DashboardAppointmentCard(
-                                    appointment: dashboardAppointment,
-                                    title: dashboardTitle,
-                                    services: servicesText(dashboardAppointment),
-                                    timeText: cardTimeText(dashboardAppointment),
-                                    statusText: statusText(dashboardAppointment),
-                                    statusColor: dashboardColor,
-                                    phoneURL: phoneURL(dashboardAppointment)
-                                )
+                                DayCompleteCard(summary: DayComplete.summary(appointments: userAppointments))
+
+                                if let dashboardAppointment, dashboardAppointment.endDate < Date() {
+                                    dashboardCard(dashboardAppointment)
+                                }
+
+                            } else if let dashboardAppointment {
+
+                                dashboardCard(dashboardAppointment)
 
                             } else if !todayAppointments.isEmpty && remainingToday == 0 {
 
@@ -223,6 +226,18 @@ private extension HomeView {
 
 
 
+
+    func dashboardCard(_ appointment: Appointment) -> some View {
+        DashboardAppointmentCard(
+            appointment: appointment,
+            title: dashboardTitle,
+            services: servicesText(appointment),
+            timeText: cardTimeText(appointment),
+            statusText: statusText(appointment),
+            statusColor: dashboardColor,
+            phoneURL: phoneURL(appointment)
+        )
+    }
 
     var dashboardAppointment: Appointment? {
 
