@@ -138,6 +138,7 @@ struct ExpenseFormView: View {
                 }
             }
         }
+        .featureIntro(.expenses)
     }
 
 

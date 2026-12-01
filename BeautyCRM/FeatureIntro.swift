@@ -12,10 +12,24 @@ import SwiftUI
 enum FeatureIntro: String, CaseIterable {
 
     case myTime
+    case calendar
+    case analytics
+    case expenses
+    case postpone
+    case dayOff
+    case clientReminder
+    case rescheduleQueue
 
     var icon: String {
         switch self {
         case .myTime: return "cup.and.saucer"
+        case .calendar: return "calendar"
+        case .analytics: return "chart.bar.xaxis"
+        case .expenses: return "creditcard"
+        case .postpone: return "arrow.uturn.forward"
+        case .dayOff: return "moon.zzz"
+        case .clientReminder: return "paperplane"
+        case .rescheduleQueue: return "clock.arrow.circlepath"
         }
     }
 
@@ -31,6 +45,47 @@ enum FeatureIntro: String, CaseIterable {
                 ("lock", "intro.myTime.point.block"),
                 ("exclamationmark.bubble", "intro.myTime.point.warning"),
                 ("chart.bar", "intro.myTime.point.stats")
+            ]
+        case .calendar:
+            return [
+                ("rectangle.split.3x1", "intro.calendar.point.modes"),
+                ("hand.tap", "intro.calendar.point.day"),
+                ("chart.bar", "intro.calendar.point.busy")
+            ]
+        case .analytics:
+            return [
+                ("banknote", "intro.analytics.point.income"),
+                ("cart", "intro.analytics.point.expenses"),
+                ("equal.circle", "intro.analytics.point.profit")
+            ]
+        case .expenses:
+            return [
+                ("square.and.pencil", "intro.expenses.point.add"),
+                ("minus.circle", "intro.expenses.point.profit"),
+                ("checkmark.shield", "intro.expenses.point.safe")
+            ]
+        case .postpone:
+            return [
+                ("tray.and.arrow.down", "intro.postpone.point.queue"),
+                ("moon", "intro.postpone.point.daysOff"),
+                ("person.2", "intro.postpone.point.first")
+            ]
+        case .dayOff:
+            return [
+                ("calendar", "intro.dayOff.point.striped"),
+                ("exclamationmark.bubble", "intro.dayOff.point.warning"),
+                ("chart.bar", "intro.dayOff.point.stats")
+            ]
+        case .clientReminder:
+            return [
+                ("paperplane", "intro.clientReminder.point.channels"),
+                ("square.and.pencil", "intro.clientReminder.point.template"),
+                ("hand.raised", "intro.clientReminder.point.you")
+            ]
+        case .rescheduleQueue:
+            return [
+                ("hand.tap", "intro.rescheduleQueue.point.tap"),
+                ("checkmark.circle", "intro.rescheduleQueue.point.done")
             ]
         }
     }
@@ -50,12 +105,29 @@ enum FeatureIntroStore {
     static func markSeen(_ intro: FeatureIntro, defaults: UserDefaults = .standard) {
         defaults.set(true, forKey: key(intro))
     }
+
+    // Маркетинговий симулятор: вікна не перекривають екрани
+    static func markAllSeen(defaults: UserDefaults = .standard) {
+        FeatureIntro.allCases.forEach { markSeen($0, defaults: defaults) }
+    }
+
+    // Налаштування → «Показати підказки знову»
+    static func resetAll(defaults: UserDefaults = .standard) {
+        FeatureIntro.allCases.forEach { defaults.removeObject(forKey: key($0)) }
+    }
+
+    // UI-тести запускають додаток з `-skipFeatureIntros YES`
+    static let skipKey = "skipFeatureIntros"
+
+    static func shouldShow(_ intro: FeatureIntro, defaults: UserDefaults = .standard) -> Bool {
+        !defaults.bool(forKey: skipKey) && !hasSeen(intro, defaults: defaults)
+    }
 }
 
 
 extension View {
     // Показати знайомство з функцією, якщо його ще не бачили
-    func featureIntro(_ intro: FeatureIntro) -> some View {
+    func featureIntro(_ intro: FeatureIntro?) -> some View {
         modifier(FeatureIntroModifier(intro: intro))
     }
 }
@@ -63,24 +135,26 @@ extension View {
 
 private struct FeatureIntroModifier: ViewModifier {
 
-    let intro: FeatureIntro
+    let intro: FeatureIntro?
 
     @State private var isPresented = false
 
     func body(content: Content) -> some View {
         content
             .onAppear {
-                if !FeatureIntroStore.hasSeen(intro) {
+                if let intro, FeatureIntroStore.shouldShow(intro) {
                     isPresented = true
                 }
             }
-            .sheet(isPresented: $isPresented, onDismiss: { FeatureIntroStore.markSeen(intro) }) {
-                FeatureIntroSheet(intro: intro) {
-                    FeatureIntroStore.markSeen(intro)
-                    isPresented = false
+            .sheet(isPresented: $isPresented, onDismiss: { intro.map { FeatureIntroStore.markSeen($0) } }) {
+                if let intro {
+                    FeatureIntroSheet(intro: intro) {
+                        FeatureIntroStore.markSeen(intro)
+                        isPresented = false
+                    }
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
                 }
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
             }
     }
 }

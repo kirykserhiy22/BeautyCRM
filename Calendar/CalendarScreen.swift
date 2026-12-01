@@ -227,6 +227,7 @@ struct CalendarScreen: View {
             openRequestedDay()
         }
         .onChange(of: appState.openCalendarDay) { openRequestedDay() }
+        .featureIntro(.calendar)
     }
 
     // День з Головної: «Ритм місяця» — у Місяці, «Вільні віконця» — на тижневій сітці

@@ -163,6 +163,7 @@ struct RescheduleListView: View {
         .sheet(item: $notifying) { appointment in
             ClientReminderView(appointment: appointment, purpose: .reschedule)
         }
+        .featureIntro(.rescheduleQueue)
     }
 
     private func row(_ appointment: Appointment) -> some View {
