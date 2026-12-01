@@ -52,6 +52,7 @@ final class MarketingDemoDataSeeder: XCTestCase {
 
         // Гід уже бачили — не перекриває екрани
         OnboardingStore.markSeen(userID: userID)
+        FeatureIntroStore.markAllSeen()
 
         let existing = try context.fetch(FetchDescriptor<Client>(predicate: #Predicate { $0.userID == userID }))
         guard existing.isEmpty else {

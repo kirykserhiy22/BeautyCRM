@@ -327,6 +327,8 @@ struct ClientReminderView: View {
                 Button(localization.localizedString(for: "clientMessage.confirm.no"), role: .cancel) {}
             }
         }
+        // Лист про перенесення майстер пише сам — знайомство лише з нагадуванням
+        .featureIntro(purpose == .reminder ? .clientReminder : nil)
     }
 
     private struct Preset {

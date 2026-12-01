@@ -28,6 +28,8 @@ final class AppFlowUITests: XCTestCase {
         app.launchArguments += ["-app_language", "uk"]
         // Вхід без сервера: тест не може читати пошту з кодом
         app.launchArguments += ["-localAuth"]
+        // Вікна знайомства з функціями не перекривають екрани
+        app.launchArguments += ["-skipFeatureIntros", "YES"]
         app.launch()
     }
 

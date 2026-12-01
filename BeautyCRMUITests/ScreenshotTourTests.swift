@@ -37,6 +37,8 @@ final class ScreenshotTourTests: XCTestCase {
         app.launchArguments += ["-app_language", "en"]
         // Вхід без сервера: тест не може читати пошту з кодом
         app.launchArguments += ["-localAuth"]
+        // Вікна знайомства з функціями не перекривають екрани
+        app.launchArguments += ["-skipFeatureIntros", "YES"]
         app.launch()
     }
 

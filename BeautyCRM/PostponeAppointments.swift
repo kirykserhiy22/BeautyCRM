@@ -196,6 +196,7 @@ struct PostponeAppointmentsView: View {
                 to = newValue
             }
         }
+        .featureIntro(.postpone)
     }
 
     private func row(_ appointment: Appointment) -> some View {

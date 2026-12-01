@@ -71,6 +71,7 @@ struct DayOffPickerView: View {
                 loadExisting()
             }
         }
+        .featureIntro(.dayOff)
     }
 
     // MARK: - SAVE

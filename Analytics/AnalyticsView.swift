@@ -225,6 +225,7 @@ struct AnalyticsView: View {
                 }
             }
         }
+        .featureIntro(.analytics)
     }
 
 

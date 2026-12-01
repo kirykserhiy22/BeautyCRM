@@ -28,6 +28,8 @@ struct SettingsView: View {
 
     @State private var showGuide = false
 
+    @State private var showTipsReset = false
+
     @State private var showDeleteAccount = false
 
     // Підпис рядка «Нагадування» оновлюється одразу після змін
@@ -106,6 +108,14 @@ struct SettingsView: View {
                             row(title: "settings.guide", icon: Image(systemName: "questionmark.circle"), value: nil, isDestructive: false)
                         }
                         .accessibilityIdentifier("settings.guide")
+                        divider
+                        Button {
+                            FeatureIntroStore.resetAll()
+                            showTipsReset = true
+                        } label: {
+                            row(title: "settings.showTipsAgain", icon: Image(systemName: "lightbulb"), value: nil, isDestructive: false)
+                        }
+                        .accessibilityIdentifier("settings.showTipsAgain")
                     }
 
                     // Політика, умови, підтримка — вимога App Store і зручність для майстра
@@ -170,6 +180,9 @@ struct SettingsView: View {
                 }
                 .environmentObject(theme)
                 .environmentObject(localization)
+            }
+            .alert(localization.localizedString(for: "settings.showTipsAgain.done"), isPresented: $showTipsReset) {
+                Button(localization.localizedString(for: "common.ok"), role: .cancel) {}
             }
         }
     }
