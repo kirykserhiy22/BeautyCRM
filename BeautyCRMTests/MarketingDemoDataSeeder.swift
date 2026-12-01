@@ -59,6 +59,14 @@ final class MarketingDemoDataSeeder: XCTestCase {
             return // уже заповнено
         }
 
+        // SPEC=hair|nails|lash — повний демо-рік з додатку (DemoData), але без банера «демо-дані»
+        if let spec = ProcessInfo.processInfo.environment["MARKETING_SPEC"], !spec.isEmpty {
+            let profession = try XCTUnwrap(Self.profession(spec), "Невідома SPEC «\(spec)»: hair, colorist, nails, lash")
+            profile.profession = profession
+            try seedDemoYear(profession: profession, userID: userID, context: context)
+            return
+        }
+
         // MARK: Послуги
 
         let haircut = Service(userID: userID, name: "Жіноча стрижка", pricingType: .fixed, price: 45)
@@ -175,6 +183,93 @@ final class MarketingDemoDataSeeder: XCTestCase {
 
         // Вихідний через три дні
         context.insert(DayOff(userID: userID, date: at(3, 0)))
+
+        try context.save()
+    }
+
+
+    // MARK: - DEMO YEAR (SPEC)
+
+    static func profession(_ spec: String) -> Profession? {
+        switch spec.lowercased() {
+        case "hair", "colorist": return .hairStylist
+        case "nails": return .nailArtist
+        case "lash", "brows": return .lashBrowArtist
+        default: return nil
+        }
+    }
+
+    // Рік записів, фото, вихідні й витрати — як «Спробувати демо» в додатку.
+    // Потім демо «забуваємо» (DemoStore.clear): дані лишаються, банера «Ви переглядаєте демо-дані» немає.
+    // Сьогодні й завтра перебудовуються від поточного часу: є виконаний, «чекає завершення» і найближчі.
+    private func seedDemoYear(profession: Profession, userID: String, context: ModelContext) throws {
+        let now = Date()
+        let calendar = Calendar.current
+        DemoData.load(userID: userID, profession: profession, context: context, now: now, calendar: calendar)
+        DemoStore.clear(userID: userID)
+
+        let content = DemoContent.forProfession(profession)
+        let today = calendar.startOfDay(for: now)
+        let afterTomorrow = calendar.date(byAdding: .day, value: 2, to: today)!
+
+        // Прибрати згенеровані записи на сьогодні й завтра
+        let all = try context.fetch(FetchDescriptor<Appointment>())
+        for appointment in all where appointment.startDate >= today && appointment.startDate < afterTomorrow {
+            appointment.services.forEach { context.delete($0) }
+            context.delete(appointment)
+        }
+
+        let services = try context.fetch(FetchDescriptor<Service>(predicate: #Predicate { $0.userID == userID }))
+        func service(_ index: Int) -> (Service, Decimal) {
+            let item = content.services[index]
+            return (services.first { $0.name == item.name }!, item.price ?? item.typicalPrice)
+        }
+        let clients = try context.fetch(FetchDescriptor<Client>(predicate: #Predicate { $0.userID == userID }))
+        let core = content.clients.compactMap { item in clients.first { $0.name == item.name } }
+        XCTAssertEqual(core.count, content.clients.count)
+
+        // Референси від клієнтки — до найближчого запису сьогодні
+        let photos = try context.fetch(FetchDescriptor<ClientPhoto>())
+        let references = photos.filter { $0.kind == .reference }
+        let referenceClient = clients.first { $0.id == references.first?.clientID } ?? core[0]
+
+        @discardableResult
+        func book(_ client: Client, _ start: Date, _ picked: [Int], completed: Bool = false) -> Appointment {
+            let minutes = picked.reduce(0) { $0 + content.services[$1].minutes }
+            let appointment = Appointment(
+                userID: userID, clientID: client.id, clientName: client.name, startDate: start, duration: minutes
+            )
+            appointment.services = picked.map {
+                let (item, price) = service($0)
+                return AppointmentServiceItem(serviceID: item.id, serviceName: item.name, plannedPrice: price)
+            }
+            context.insert(appointment)
+            if completed {
+                AppointmentEngine.complete(appointment: appointment, finalServicePrices: Dictionary(
+                    uniqueKeysWithValues: appointment.services.map { ($0.serviceID, $0.plannedPrice) }
+                ))
+                appointment.completedAt = start.addingTimeInterval(Double(minutes) * 60)
+            }
+            return appointment
+        }
+
+        // Опорна точка — зараз, округлено до пів години, у межах робочого дня 11:00–18:00
+        let minutesNow = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+        let base = min(max(minutesNow / 30 * 30, 11 * 60), 18 * 60)
+        func at(_ day: Int, _ minute: Int) -> Date {
+            calendar.date(byAdding: .minute, value: minute, to: calendar.date(byAdding: .day, value: day, to: today)!)!
+        }
+        let others = core.filter { $0.id != referenceClient.id }
+
+        book(others[0], at(0, base - 270), [0], completed: true)
+        book(others[1], at(0, base - 120), [1])                   // закінчився, ще не завершений
+        let next = book(referenceClient, at(0, base + 30), [1, 0])
+        book(others[2], at(0, base + 240), [0])
+        book(others[3], at(1, 10 * 60), [0])
+        book(others[4], at(1, 12 * 60), [1])
+        book(others[5], at(1, 15 * 60), [2])
+        book(others[6], at(1, 17 * 60), [4])
+        references.forEach { $0.appointmentID = next.id }
 
         try context.save()
     }
