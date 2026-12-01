@@ -15,6 +15,7 @@ struct MonthRhythmCard: View {
 
     let appointments: [Appointment]
     let dayOffKeys: Set<String>
+    var myTime: [MyTimeBlock] = []
     let workingHours: DayTimeScale
 
     @EnvironmentObject var theme: ThemeManager
@@ -41,6 +42,7 @@ struct MonthRhythmCard: View {
         HomeInsights.monthLoad(
             appointments: appointments,
             dayOffKeys: dayOffKeys,
+            myTime: myTime,
             workingHours: workingHours,
             month: month
         )
@@ -116,6 +118,9 @@ struct MonthRhythmCard: View {
                 if !workingHours.isFlexible {
                     legend(color: colors.accent.opacity(0.18), key: "home.rhythm.free")
                 }
+                if days.contains(where: { $0.myTimeMinutes > 0 }) {
+                    legend(color: myTimeColor, key: "myTime.title")
+                }
                 legend(color: dayOffColor, key: "home.rhythm.dayOffLegend", outlined: true)
             }
         }
@@ -164,6 +169,18 @@ struct MonthRhythmCard: View {
                         width: .ratio(0.7)
                     )
                     .foregroundStyle(colors.accent.opacity(dimmed ? 0.3 : 1))
+                    .cornerRadius(3)
+                }
+
+                // «Мій час» — приглушений, над записами: не вільно, але й не клієнтки
+                if day.myTimeMinutes > 0 {
+                    BarMark(
+                        x: .value("day", String(index)),
+                        yStart: .value("start", booked),
+                        yEnd: .value("end", booked + Double(day.myTimeMinutes) / 60),
+                        width: .ratio(0.7)
+                    )
+                    .foregroundStyle(myTimeColor.opacity(dimmed ? 0.3 : 1))
                     .cornerRadius(3)
                 }
             }
@@ -252,6 +269,10 @@ struct MonthRhythmCard: View {
         colors.textSecondary.opacity(0.5)
     }
 
+    private var myTimeColor: Color {
+        colors.textSecondary.opacity(0.45)
+    }
+
     private func maxHours(_ days: [DayLoad]) -> Double {
         Double(days.map(\.workingMinutes).max() ?? 0) / 60
     }
@@ -267,11 +288,22 @@ struct MonthRhythmCard: View {
             return "\(date) · " + String(format: localized("home.rhythm.dayBookedFlexible"), booked)
                 + " · " + CountFormatting.appointments(day.appointmentCount, locale: localization.locale)
                     .replacingOccurrences(of: " ", with: "\u{00A0}")
+                + myTimeText(day)
         }
         let total = DurationText.text(day.workingMinutes, locale: localization.locale, localized: localized)
         return "\(date) · " + String(format: localized("home.rhythm.dayBooked"), booked, total)
             + " · " + CountFormatting.appointments(day.appointmentCount, locale: localization.locale)
                 .replacingOccurrences(of: " ", with: "\u{00A0}")
+            + myTimeText(day)
+    }
+
+    // « · мій час 2 год»
+    private func myTimeText(_ day: DayLoad) -> String {
+        guard day.myTimeMinutes > 0 else { return "" }
+        return " · " + String(
+            format: localized("myTime.rhythm.day"),
+            DurationText.text(day.myTimeMinutes, locale: localization.locale, localized: localized)
+        )
     }
 
     // Фіксований графік — відсоток робочого часу; вільний — скільки годин записано (без «правила»)

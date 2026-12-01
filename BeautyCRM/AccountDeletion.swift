@@ -73,6 +73,9 @@ enum AccountDeletion {
         for expense in (try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.userID == userID }))) ?? [] {
             context.delete(expense)
         }
+        for block in (try? context.fetch(FetchDescriptor<MyTimeBlock>(predicate: #Predicate { $0.userID == userID }))) ?? [] {
+            context.delete(block)
+        }
         for profile in (try? context.fetch(FetchDescriptor<UserProfile>(predicate: #Predicate { $0.authUserID == userID }))) ?? [] {
             context.delete(profile)
         }

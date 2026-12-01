@@ -88,6 +88,7 @@ enum LegacyAccounts {
         let appointments = (try? context.fetch(FetchDescriptor<Appointment>(predicate: #Predicate { $0.userID == oldUserID }))) ?? []
         let dayOffs = (try? context.fetch(FetchDescriptor<DayOff>(predicate: #Predicate { $0.userID == oldUserID }))) ?? []
         let expenses = (try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.userID == oldUserID }))) ?? []
+        let myTime = (try? context.fetch(FetchDescriptor<MyTimeBlock>(predicate: #Predicate { $0.userID == oldUserID }))) ?? []
 
         for client in clients {
             client.userID = newUserID
@@ -111,6 +112,10 @@ enum LegacyAccounts {
         for expense in expenses {
             expense.userID = newUserID
             if let workspaceID { expense.workspaceID = workspaceID }
+        }
+        for block in myTime {
+            block.userID = newUserID
+            if let workspaceID { block.workspaceID = workspaceID }
         }
 
         guard context.saveReportingErrors() else {

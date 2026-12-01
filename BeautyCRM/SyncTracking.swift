@@ -150,6 +150,14 @@ enum SyncTracking {
         )
 
 
+        let myTime = fetch(
+            FetchDescriptor<MyTimeBlock>(
+                predicate: #Predicate { $0.userID == userID }
+            ),
+            context: context
+        )
+
+
         var records: [SyncTrackable] = []
         records += clients as [SyncTrackable]
         records += photos as [SyncTrackable]
@@ -157,6 +165,7 @@ enum SyncTracking {
         records += appointments as [SyncTrackable]
         records += daysOff as [SyncTrackable]
         records += expenses as [SyncTrackable]
+        records += myTime as [SyncTrackable]
 
         for record in records where record.workspaceID == nil {
             record.workspaceID = workspaceID

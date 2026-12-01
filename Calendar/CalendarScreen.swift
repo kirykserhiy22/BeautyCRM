@@ -23,6 +23,9 @@ struct CalendarScreen: View {
     @Query private var profiles: [UserProfile]
     @Query(filter: #Predicate<DayOff> { $0.deletedAt == nil })
     private var dayOffs: [DayOff]
+    @Query(filter: #Predicate<MyTimeBlock> { $0.deletedAt == nil }, sort: \MyTimeBlock.start)
+    private var myTimeBlocks: [MyTimeBlock]
+    @State private var editingMyTime: MyTimeBlock?
     
     @State private var selectedDate = Date()
     // Тиждень (сітка-свічки) або Місяць (місяць + шкала дня); запам'ятовується
@@ -53,6 +56,16 @@ struct CalendarScreen: View {
         guard let userID = appState.session.userID else { return [] }
         return dayOffs.filter { $0.userID == userID }
     }
+    private var userMyTime: [MyTimeBlock] {
+        guard let userID = appState.session.userID else { return [] }
+        return myTimeBlocks.filter { $0.userID == userID }
+    }
+
+    private func myTime(on day: Date) -> [MyTimeBlock] {
+        let key = DayOff.key(for: day)
+        return userMyTime.filter { $0.dayKey == key }
+    }
+
     private var userAppointments: [Appointment] {
 
         guard let userID = appState.session.userID else {
@@ -117,15 +130,17 @@ struct CalendarScreen: View {
                 ScrollView {
                     LazyVStack(spacing: 12) {
 
-                        if filteredAppointments.isEmpty {
+                        if filteredAppointments.isEmpty && myTime(on: selectedDate).isEmpty {
                             emptyDayView
                         }
 
-                        if !timelineAppointments.isEmpty {
+                        if !timelineAppointments.isEmpty || !myTime(on: selectedDate).isEmpty {
                             DayTimelineView(
                                 day: selectedDate,
                                 appointments: timelineAppointments,
                                 workingHours: workingHours,
+                                myTime: myTime(on: selectedDate),
+                                onSelectMyTime: { editingMyTime = $0 },
                                 onSelect: { selectedAppointment = $0 },
                                 onMove: { appointment, newStart in
                                     moves.move(
@@ -201,6 +216,11 @@ struct CalendarScreen: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
+        .sheet(item: $editingMyTime) { block in
+            NavigationStack {
+                MyTimeFormView(block: block)
+            }
+        }
         .onAppear {
             // Як і раніше: при кожному відкритті — сьогодні, якщо не просили інший день
             if appState.openCalendarDay == nil { selectedDate = Date() }
@@ -265,6 +285,8 @@ struct CalendarScreen: View {
                         focusDay: $focusDay,
                         dayTimeline: { AnyView(weekDayTimeline($0)) },
                         dayOffKeys: Set(userDayOffs.map(\.dayKey)),
+                        myTime: userMyTime,
+                        onSelectMyTime: { editingMyTime = $0 },
                         workingHours: workingHours
                     )
                     // Місце під плаваючою кнопкою
@@ -281,7 +303,7 @@ struct CalendarScreen: View {
             $0.status != .cancelled && $0.status != .archived
                 && Calendar.current.isDate($0.startDate, inSameDayAs: day)
         }
-        if ofDay.isEmpty {
+        if ofDay.isEmpty && myTime(on: day).isEmpty {
             // Минулий день — просто «записів немає», без підказки записати
             let isPast = Calendar.current.startOfDay(for: day) < Calendar.current.startOfDay(for: Date())
             Text(localization.localizedString(for: isPast ? "week.dayEmptyPast" : "home.week.dayEmpty"))
@@ -292,6 +314,8 @@ struct CalendarScreen: View {
                 day: day,
                 appointments: ofDay,
                 workingHours: workingHours,
+                myTime: myTime(on: day),
+                onSelectMyTime: { editingMyTime = $0 },
                 onSelect: { selectedAppointment = $0 },
                 onMove: { appointment, newStart in
                     moves.move(

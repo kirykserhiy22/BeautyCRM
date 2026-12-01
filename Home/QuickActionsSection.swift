@@ -19,7 +19,7 @@ struct QuickActionsSection: View {
 
     var body: some View {
 
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .top, spacing: 6) {
 
             NavigationLink {
                 AppointmentFormView()
@@ -46,6 +46,14 @@ struct QuickActionsSection: View {
                 action(title: "home.dayOff", icon: Image(systemName: "moon"))
             }
 
+            // Закрити кілька годин для своїх справ
+            NavigationLink {
+                MyTimeFormView()
+            } label: {
+                action(title: "myTime.title", icon: Image(systemName: "cup.and.saucer"))
+            }
+            .accessibilityIdentifier("home.action.myTime")
+
             // Захворів чи невідкладні справи: відкласти всі записи за кілька днів
             NavigationLink {
                 PostponeAppointmentsView()
@@ -66,7 +74,7 @@ struct QuickActionsSection: View {
             icon
                 .font(.title3)
                 .foregroundColor(colors.accent)
-                .frame(width: 56, height: 56)
+                .frame(width: 50, height: 50)
                 .background(Circle().fill(colors.card))
 
             Text(LocalizedStringKey(title))

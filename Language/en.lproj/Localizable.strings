@@ -739,3 +739,32 @@
 "expenses.title.placeholder.nail_artist" = "Name, e.g. “Gel polish and base”";
 "expenses.title.placeholder.lash_brow_artist" = "Name, e.g. “Lashes and glue”";
 "analytics.dormant.lastVisit" = "Last visit: %@";
+
+/* My time («Мій час») and feature intro */
+"myTime.title" = "My time";
+"myTime.new" = "Block time";
+"myTime.date" = "Date";
+"myTime.from" = "From";
+"myTime.to" = "To";
+"myTime.invalidRange" = "The end must be later than the start";
+"myTime.overlapsAppointments" = "There are already %d appointments at this time. They stay — reschedule them if needed.";
+"myTime.note" = "Note for yourself";
+"myTime.note.placeholder" = "Your own note";
+"myTime.note.footer" = "Only you can see it. You can leave it empty.";
+"myTime.preset.personal" = "Personal";
+"myTime.preset.appointment" = "My appointment";
+"myTime.preset.study" = "Training";
+"myTime.preset.rest" = "Rest";
+"myTime.save" = "Block time";
+"myTime.delete" = "Delete “My time”";
+"myTime.delete.confirm" = "Delete this block? The time will be free for bookings again.";
+"myTime.warning.title" = "You blocked this time";
+"myTime.warning.message" = "%@ (%@). Book the client anyway?";
+"myTime.warning.confirm" = "Book";
+"myTime.rhythm.day" = "my time %@";
+"intro.myTime.title" = "My time";
+"intro.myTime.subtitle" = "Block a few hours for your own things — like a day off, but only part of the day.";
+"intro.myTime.point.block" = "Pick the day and time you won’t be working and add a note for yourself. Clients don’t see it.";
+"intro.myTime.point.warning" = "If you forget and book a client at this time, the app will warn you and ask if you’re sure.";
+"intro.myTime.point.stats" = "This time doesn’t count as free in “Free slots” and “Month rhythm”. Income and analytics stay the same.";
+"intro.gotIt" = "Got it";

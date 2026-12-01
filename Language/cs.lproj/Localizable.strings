@@ -740,3 +740,32 @@
 "expenses.title.placeholder.nail_artist" = "Název, např. „Gel lak a báze“";
 "expenses.title.placeholder.lash_brow_artist" = "Název, např. „Řasy a lepidlo“";
 "analytics.dormant.lastVisit" = "Poslední návštěva: %@";
+
+/* My time («Мій час») and feature intro */
+"myTime.title" = "Můj čas";
+"myTime.new" = "Zablokovat čas";
+"myTime.date" = "Datum";
+"myTime.from" = "Od";
+"myTime.to" = "Do";
+"myTime.invalidRange" = "Konec musí být později než začátek";
+"myTime.overlapsAppointments" = "V tuto dobu už jsou rezervace: %d. Zůstanou — v případě potřeby je přesuňte.";
+"myTime.note" = "Poznámka pro sebe";
+"myTime.note.placeholder" = "Vlastní poznámka";
+"myTime.note.footer" = "Vidíte ji jen vy. Můžete ji nechat prázdnou.";
+"myTime.preset.personal" = "Osobní";
+"myTime.preset.appointment" = "Můj termín";
+"myTime.preset.study" = "Školení";
+"myTime.preset.rest" = "Odpočinek";
+"myTime.save" = "Zablokovat čas";
+"myTime.delete" = "Smazat „Můj čas“";
+"myTime.delete.confirm" = "Smazat tento blok? Čas bude znovu volný pro rezervace.";
+"myTime.warning.title" = "Tento čas máte zablokovaný";
+"myTime.warning.message" = "%@ (%@). Přesto klientku objednat?";
+"myTime.warning.confirm" = "Objednat";
+"myTime.rhythm.day" = "můj čas %@";
+"intro.myTime.title" = "Můj čas";
+"intro.myTime.subtitle" = "Zablokujte si pár hodin na své věci — jako volný den, ale jen část dne.";
+"intro.myTime.point.block" = "Vyberte den a čas, kdy nebudete pracovat, a přidejte si poznámku. Klienti ji nevidí.";
+"intro.myTime.point.warning" = "Když zapomenete a objednáte klientku na tento čas, aplikace vás upozorní a zeptá se, jestli určitě.";
+"intro.myTime.point.stats" = "Tento čas se nepočítá jako volný ve „Volných termínech“ a „Rytmu měsíce“. Příjmy a analytika se nemění.";
+"intro.gotIt" = "Rozumím";

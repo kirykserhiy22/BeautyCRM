@@ -141,7 +141,7 @@ final class DemoYearTests: XCTestCase {
 
     func testLoadedYearHasNoSocialsAndClearRemovesEverything() throws {
         let container = try ModelContainer(
-            for: UserProfile.self, Client.self, ClientPhoto.self, Appointment.self, AppointmentServiceItem.self, Service.self, DayOff.self, Expense.self,
+            for: UserProfile.self, Client.self, ClientPhoto.self, Appointment.self, AppointmentServiceItem.self, Service.self, DayOff.self, Expense.self, MyTimeBlock.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         let context = ModelContext(container)

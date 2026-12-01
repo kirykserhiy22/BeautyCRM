@@ -14,6 +14,9 @@ struct DayTimelineView: View {
     // Активні й завершені записи цього дня
     let appointments: [Appointment]
     let workingHours: DayTimeScale
+    // «Мій час» цього дня: штрихований блок на всю ширину, тап — редагувати
+    var myTime: [MyTimeBlock] = []
+    var onSelectMyTime: (MyTimeBlock) -> Void = { _ in }
     let onSelect: (Appointment) -> Void
     let onMove: (Appointment, Date) -> Void
     // Запис тягнуть за межі робочого дня
@@ -84,6 +87,10 @@ struct DayTimelineView: View {
 
                 ForEach(gaps, id: \.lowerBound) { gap in
                     gapRow(gap, lowerHour: hours.lowerBound, gaps: gaps, width: geo.size.width)
+                }
+
+                ForEach(myTime) { block in
+                    myTimeBlock(block, hours: hours, gaps: gaps, laneWidth: laneWidth)
                 }
 
                 ForEach(appointments) { appointment in
@@ -303,6 +310,61 @@ struct DayTimelineView: View {
 
 
     // MARK: - APPOINTMENT
+
+    // «Мій час»: у межах шкали; записи малюються поверх, тож накладку видно
+    @ViewBuilder
+    private func myTimeBlock(_ block: MyTimeBlock, hours: ClosedRange<Int>, gaps: [Range<Int>], laneWidth: CGFloat) -> some View {
+
+        let dayStart = Calendar.current.startOfDay(for: day)
+        let start = max(Int(block.start.timeIntervalSince(dayStart) / 60), hours.lowerBound * 60)
+        let end = min(Int(block.end.timeIntervalSince(dayStart) / 60), hours.upperBound * 60)
+
+        if end > start {
+            let top = y(minute: start, lowerHour: hours.lowerBound, gaps: gaps)
+            let height = max(y(minute: end, lowerHour: hours.lowerBound, gaps: gaps) - top - 2, 20)
+            let title = block.note.isEmpty ? localization.localizedString(for: "myTime.title") : block.note
+            let range = "\(AppFormatting.clock(block.start)) – \(AppFormatting.clock(block.end))"
+
+            HStack(alignment: .top, spacing: 6) {
+                Image(systemName: "cup.and.saucer")
+                    .font(.caption)
+                    .foregroundColor(colors.textSecondary)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(height >= 40 ? title : "\(title) · \(range)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(colors.textPrimary)
+                        .lineLimit(1)
+                    if height >= 40 {
+                        Text(range)
+                            .font(.caption2)
+                            .foregroundColor(colors.textSecondary)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .frame(width: max(laneWidth - 2, 0), height: height, alignment: .topLeading)
+            .background(
+                ZStack {
+                    colors.card
+                    HatchPattern(color: colors.textMuted.opacity(0.35))
+                }
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(colors.textMuted.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            )
+            .contentShape(Rectangle())
+            .onTapGesture { onSelectMyTime(block) }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("timeline.myTime")
+            .offset(x: labelWidth, y: top + 1)
+        }
+    }
 
     private func block(
         _ appointment: Appointment,

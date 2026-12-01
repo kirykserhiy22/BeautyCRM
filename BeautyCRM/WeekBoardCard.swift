@@ -20,6 +20,9 @@ struct WeekBoardCard: View {
     // У Календарі під сіткою — шкала вибраного дня замість карток записів
     var dayTimeline: ((Date) -> AnyView)? = nil
     let dayOffKeys: Set<String>
+    var myTime: [MyTimeBlock] = []
+    // Тап по «Моєму часу» у свічці — відкрити його
+    var onSelectMyTime: (MyTimeBlock) -> Void = { _ in }
     let workingHours: DayTimeScale
 
     @EnvironmentObject var theme: ThemeManager
@@ -35,6 +38,7 @@ struct WeekBoardCard: View {
     @State private var weekOffset = 0
     @State private var selection: Selection?
     @State private var newAppointment: NewAppointment?
+    @State private var newMyTime: NewMyTime?
     // Поки тягнуть «+»: зсув пальця в хвилинах
     // Розгорнутий запис у списку дня
     @State private var expandedInDay: UUID?
@@ -58,7 +62,7 @@ struct WeekBoardCard: View {
 
     var body: some View {
 
-        let days = WeekBoard.days(appointments: appointments, dayOffKeys: dayOffKeys, reference: reference)
+        let days = WeekBoard.days(appointments: appointments, dayOffKeys: dayOffKeys, myTime: myTime, reference: reference)
         let hours = WeekBoard.hourRange(days: days, workingHours: workingHours)
 
         VStack(alignment: .leading, spacing: 12) {
@@ -113,19 +117,26 @@ struct WeekBoardCard: View {
         .sheet(item: $newAppointment) { item in
             AppointmentFormView(initialDate: item.date, initialDuration: item.minutes)
         }
+        .sheet(item: $newMyTime) { item in
+            NavigationStack {
+                MyTimeFormView(start: item.start, end: item.end)
+            }
+        }
+        // Закрили проміжок «Моїм часом» — пунктир стискається так само, як після запису
+        .onChange(of: myTime.map(\.start)) { refreshGap() }
     }
 
 
     private func refreshGap() {
         guard case let .gap(old) = selection else { return }
-        let days = WeekBoard.days(appointments: appointments, dayOffKeys: dayOffKeys, reference: reference)
+        let days = WeekBoard.days(appointments: appointments, dayOffKeys: dayOffKeys, myTime: myTime, reference: reference)
         let hours = WeekBoard.hourRange(days: days, workingHours: workingHours)
         guard let day = days.first(where: { calendar.isDate($0.day, inSameDayAs: old.day) }) else {
             selection = nil
             return
         }
         // Перше вільне місце в межах старого проміжку
-        let candidates = [old.lower] + day.segments.map(\.endMinute).filter { $0 >= old.lower && $0 < old.upper }
+        let candidates = [old.lower] + day.busy.map(\.end).filter { $0 >= old.lower && $0 < old.upper }
         let gap = candidates.lazy
             .compactMap { WeekBoard.freeGap(atMinute: $0, day: day, hours: hours, calendar: calendar) }
             .first { $0.lower < old.upper }
@@ -348,9 +359,13 @@ struct WeekBoardCard: View {
                     }
 
                 if day.isDayOff {
-                    DayOffHatch(color: colors.textMuted.opacity(0.35))
+                    HatchPattern(color: colors.textMuted.opacity(0.35), spacing: 9, lineWidth: 1.5)
                         .clipShape(Capsule(style: .continuous))
                         .allowsHitTesting(false)
+                }
+
+                ForEach(day.myTime) { block in
+                    myTimeView(block, hours: hours, width: geometry.size.width)
                 }
 
                 ForEach(day.segments) { segment in
@@ -393,6 +408,45 @@ struct WeekBoardCard: View {
                 )
         )
         .frame(maxWidth: .infinity)
+    }
+
+    // «Мій час» у свічці: заштрихований прямокутник із пунктиром, без імені клієнтки
+    @ViewBuilder
+    private func myTimeView(_ block: WeekMyTime, hours: ClosedRange<Int>, width: CGFloat) -> some View {
+        let start = max(block.startMinute, hours.lowerBound * 60)
+        let end = min(block.endMinute, hours.upperBound * 60)
+        if end > start {
+            let top = y(minute: start, hours: hours)
+            let height = max(y(minute: end, hours: hours) - top - 2, 12)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(WeekPalette.glassText.opacity(0.25))
+                .overlay(
+                    HatchPattern(color: Color.white.opacity(0.55), spacing: 6, lineWidth: 1)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.8), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+                )
+                .overlay {
+                    if height >= 22 {
+                        Image(systemName: "cup.and.saucer")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundColor(.white)
+                    }
+                }
+                .frame(width: max(width - 6, 0), height: height)
+                .offset(y: top + 1)
+                .onTapGesture {
+                    if let original = myTime.first(where: { $0.id == block.id }) {
+                        onSelectMyTime(original)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(block.note.isEmpty ? localization.localizedString(for: "myTime.title") : block.note)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("week.myTime")
+        }
     }
 
     private func segmentView(_ segment: WeekSegment, hours: ClosedRange<Int>, width: CGFloat) -> some View {
@@ -500,7 +554,7 @@ struct WeekBoardCard: View {
                     .foregroundColor(colors.textSecondary)
             }
             HStack(spacing: 4) {
-                DayOffHatch(color: colors.textMuted)
+                HatchPattern(color: colors.textMuted, spacing: 9, lineWidth: 1.5)
                     .frame(width: 9, height: 9)
                     .clipShape(RoundedRectangle(cornerRadius: 2))
                     .overlay(RoundedRectangle(cornerRadius: 2).stroke(colors.textMuted.opacity(0.6), lineWidth: 0.6))
@@ -610,10 +664,33 @@ struct WeekBoardCard: View {
                     .background(RoundedRectangle(cornerRadius: 16).fill(colors.buttonPrimary))
             }
             .accessibilityIdentifier("week.book")
+
+            // Закрити цей проміжок для своїх справ
+            Button {
+                newMyTime = NewMyTime(
+                    start: gap.date(minute: gap.lower, calendar: calendar),
+                    end: gap.date(minute: gap.upper, calendar: calendar)
+                )
+            } label: {
+                Label(localization.localizedString(for: "myTime.title"), systemImage: "cup.and.saucer")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(colors.textPrimary)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(RoundedRectangle(cornerRadius: 16).fill(colors.buttonSecondary))
+            }
+            .accessibilityIdentifier("week.myTime.new")
         }
         .padding()
         .background(RoundedRectangle(cornerRadius: 18).fill(colors.card))
     }
+}
+
+
+private struct NewMyTime: Identifiable {
+    let start: Date
+    let end: Date
+    var id: Date { start }
 }
 
 
@@ -648,23 +725,6 @@ enum WeekPalette {
 
 
 // Штрихування вихідного дня
-private struct DayOffHatch: View {
-    let color: Color
-    var body: some View {
-        Canvas { context, size in
-            var path = Path()
-            var x: CGFloat = -size.height
-            while x < size.width {
-                path.move(to: CGPoint(x: x, y: size.height))
-                path.addLine(to: CGPoint(x: x + size.height, y: 0))
-                x += 9
-            }
-            context.stroke(path, with: .color(color), lineWidth: 1.5)
-        }
-    }
-}
-
-
 // Скляна капсула запису: справжній Liquid Glass на iOS 26, на iOS 17–18 — матове скло з відблиском
 private struct GlassCapsule: ViewModifier {
     func body(content: Content) -> some View {

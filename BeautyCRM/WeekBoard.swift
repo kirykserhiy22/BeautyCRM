@@ -23,11 +23,26 @@ struct WeekSegment: Identifiable, Equatable {
 }
 
 
+// «Мій час» у дні: хвилини від 00:00 і нотатка
+struct WeekMyTime: Identifiable, Equatable {
+    let id: UUID
+    let startMinute: Int
+    let endMinute: Int
+    let note: String
+}
+
+
 struct WeekDay: Identifiable, Equatable {
     let day: Date
     let segments: [WeekSegment]
     let isDayOff: Bool
+    var myTime: [WeekMyTime] = []
     var id: Date { day }
+
+    // Зайнятий час дня: записи й «Мій час» — для вільних проміжків
+    var busy: [(start: Int, end: Int)] {
+        segments.map { ($0.startMinute, $0.endMinute) } + myTime.map { ($0.startMinute, $0.endMinute) }
+    }
 }
 
 
@@ -37,6 +52,7 @@ enum WeekBoard {
     static func days(
         appointments: [Appointment],
         dayOffKeys: Set<String>,
+        myTime: [MyTimeBlock] = [],
         reference: Date,
         now: Date = Date(),
         calendar: Calendar = AnalyticsEngine.calendar()
@@ -45,13 +61,14 @@ enum WeekBoard {
         guard let week = calendar.dateInterval(of: .weekOfYear, for: reference) else {
             return []
         }
-        return days(appointments: appointments, dayOffKeys: dayOffKeys, from: week.start, now: now, calendar: calendar)
+        return days(appointments: appointments, dayOffKeys: dayOffKeys, myTime: myTime, from: week.start, now: now, calendar: calendar)
     }
 
     // `count` днів поспіль від `start` (міні-тиждень на Головній починається з сьогодні)
     static func days(
         appointments: [Appointment],
         dayOffKeys: Set<String>,
+        myTime: [MyTimeBlock] = [],
         from start: Date,
         count: Int = 7,
         now: Date = Date(),
@@ -84,14 +101,27 @@ enum WeekBoard {
                             && appointment.endDate > now
                     )
                 }
-            return WeekDay(day: day, segments: segments, isDayOff: dayOffKeys.contains(DayOff.key(for: day, calendar: calendar)))
+            let blocks = myTime
+                .filter { $0.deletedAt == nil && $0.start < next && $0.end > day }
+                .sorted { $0.start < $1.start }
+                .map { block -> WeekMyTime in
+                    let startMinute = max(0, Int(block.start.timeIntervalSince(day) / 60))
+                    let endMinute = min(24 * 60, Int(block.end.timeIntervalSince(day) / 60))
+                    return WeekMyTime(id: block.id, startMinute: startMinute, endMinute: endMinute, note: block.note)
+                }
+            return WeekDay(
+                day: day,
+                segments: segments,
+                isDayOff: dayOffKeys.contains(DayOff.key(for: day, calendar: calendar)),
+                myTime: blocks
+            )
         }
     }
 
     // Рамка годин: робочі/рамка графіка, розширена до записів тижня (цілі години)
     static func hourRange(days: [WeekDay], workingHours: DayTimeScale) -> ClosedRange<Int> {
-        let starts = days.flatMap(\.segments).map(\.startMinute)
-        let ends = days.flatMap(\.segments).map(\.endMinute)
+        let starts = days.flatMap(\.busy).map(\.start)
+        let ends = days.flatMap(\.busy).map(\.end)
         let lower = min(workingHours.startMinute, starts.min() ?? workingHours.startMinute) / 60
         let upperMinute = max(workingHours.endMinute, ends.max() ?? workingHours.endMinute)
         let upper = min(Int((Double(upperMinute) / 60).rounded(.up)), 24)
@@ -118,14 +148,14 @@ enum WeekBoard {
 
         let tapped = max(minute, hours.lowerBound * 60)
         guard tapped < hours.upperBound * 60,
-              !day.segments.contains(where: { $0.startMinute <= tapped && $0.endMinute > tapped }) else {
+              !day.busy.contains(where: { $0.start <= tapped && $0.end > tapped }) else {
             return nil
         }
 
-        var lower = day.segments.map(\.endMinute).filter { $0 <= tapped }.max() ?? hours.lowerBound * 60
+        var lower = day.busy.map(\.end).filter { $0 <= tapped }.max() ?? hours.lowerBound * 60
         lower = max(lower, hours.lowerBound * 60)
         let upper = min(
-            day.segments.map(\.startMinute).filter { $0 > tapped }.min() ?? hours.upperBound * 60,
+            day.busy.map(\.start).filter { $0 > tapped }.min() ?? hours.upperBound * 60,
             hours.upperBound * 60
         )
 
@@ -168,12 +198,12 @@ enum WeekBoard {
             }
 
             var result: [FreeGap] = []
-            for segment in day.segments.sorted(by: { $0.startMinute < $1.startMinute }) {
-                let upper = min(segment.startMinute, dayEnd)
+            for busy in day.busy.sorted(by: { $0.start < $1.start }) {
+                let upper = min(busy.start, dayEnd)
                 if upper - cursor >= minimumMinutes {
                     result.append(FreeGap(day: dayStart, lower: cursor, upper: upper))
                 }
-                cursor = max(cursor, segment.endMinute)
+                cursor = max(cursor, busy.end)
             }
             if dayEnd - cursor >= minimumMinutes {
                 result.append(FreeGap(day: dayStart, lower: cursor, upper: dayEnd))
@@ -218,14 +248,14 @@ enum WeekBoard {
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> ClosedRange<Int> {
-        var lower = day.segments.map(\.endMinute).filter { $0 <= startMinute }.max() ?? hours.lowerBound * 60
+        var lower = day.busy.map(\.end).filter { $0 <= startMinute }.max() ?? hours.lowerBound * 60
         lower = max(lower, hours.lowerBound * 60)
         if calendar.isDate(day.day, inSameDayAs: now) {
             let parts = calendar.dateComponents([.hour, .minute], from: now)
             let nowMinute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
             lower = max(lower, Int((Double(nowMinute) / 15).rounded(.up)) * 15)
         }
-        let upper = day.segments.map(\.startMinute).filter { $0 > startMinute }.min() ?? hours.upperBound * 60
+        let upper = day.busy.map(\.start).filter { $0 > startMinute }.min() ?? hours.upperBound * 60
         return min(lower, startMinute)...max(upper, startMinute + 15)
     }
 
