@@ -33,6 +33,7 @@ struct WeekBoardCard: View {
         case appointment(UUID)
         case day(Date)
         case gap(FreeGap)
+        case myTime(UUID)
     }
 
     @State private var weekOffset = 0
@@ -100,6 +101,7 @@ struct WeekBoardCard: View {
             let anchor: UnitPoint?
             switch newValue {
             case .appointment, .gap: anchor = .bottom
+            case .myTime: anchor = .top
             case .day: anchor = .center
             default: anchor = nil
             }
@@ -428,6 +430,10 @@ struct WeekBoardCard: View {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .strokeBorder(Color.white.opacity(0.8), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
                 )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .stroke(selection == .myTime(block.id) ? WeekPalette.deep : Color.clear, lineWidth: 2)
+                )
                 .overlay {
                     if height >= 22 {
                         Image(systemName: "cup.and.saucer")
@@ -437,9 +443,10 @@ struct WeekBoardCard: View {
                 }
                 .frame(width: max(width - 6, 0), height: height)
                 .offset(y: top + 1)
+                // Як із записом: перший тап — картка під сіткою, повторний — зняти вибір
                 .onTapGesture {
-                    if let original = myTime.first(where: { $0.id == block.id }) {
-                        onSelectMyTime(original)
+                    withAnimation(.easeOut(duration: 0.15)) {
+                        selection = selection == .myTime(block.id) ? nil : .myTime(block.id)
                     }
                 }
                 .accessibilityElement(children: .ignore)
@@ -628,12 +635,73 @@ struct WeekBoardCard: View {
             gapPanel(gap)
                 .transition(.opacity)
 
+        case .myTime(let id):
+            if let block = myTime.first(where: { $0.id == id && $0.deletedAt == nil }) {
+                VStack(spacing: 12) {
+                    myTimePanel(block)
+                    if let dayTimeline {
+                        dayTimelineSection(calendar.startOfDay(for: block.start), dayTimeline)
+                    }
+                }
+                .transition(.opacity)
+            }
+
         case nil:
             // У Календарі, поки день не вибраний, — підсумок тижня замість пустоти
             if dayTimeline != nil {
                 weekSummary(days)
             }
         }
+    }
+
+    // Картка «Мого часу»: нотатка, день, з — до; «Змінити» відкриває форму
+    private func myTimePanel(_ block: MyTimeBlock) -> some View {
+        let range = AppFormatting.clock(block.start) + " – " + AppFormatting.clock(block.end)
+        let duration = DurationText.text(
+            Int(block.duration / 60), locale: localization.locale, localized: localization.localizedString(for:)
+        )
+
+        return VStack(alignment: .leading, spacing: 12) {
+
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "cup.and.saucer")
+                    .font(.title3)
+                    .foregroundColor(colors.accent)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(colors.cardSecondary))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(localization.localizedString(for: "myTime.title"))
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(colors.textSecondary)
+                    Text(block.note.isEmpty ? localization.localizedString(for: "myTime.title") : block.note)
+                        .font(.headline)
+                        .foregroundColor(colors.textPrimary)
+                    Text("\(range) · \(duration)")
+                        .font(.subheadline)
+                        .foregroundColor(colors.textPrimary)
+                    Text(AppFormatting.template("EEEEdMMMM", block.start, locale: localization.locale))
+                        .font(.subheadline)
+                        .foregroundColor(colors.textSecondary)
+                }
+                Spacer(minLength: 0)
+            }
+
+            Button {
+                onSelectMyTime(block)
+            } label: {
+                Label(localization.localizedString(for: "myTime.edit"), systemImage: "pencil")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(colors.textPrimary)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(RoundedRectangle(cornerRadius: 16).fill(colors.buttonSecondary))
+            }
+            .accessibilityIdentifier("week.myTime.edit")
+        }
+        .padding()
+        .background(RoundedRectangle(cornerRadius: 18).fill(colors.card))
+        .accessibilityIdentifier("week.myTime.card")
     }
 
     // Під блоком: скільки вільно і «Створити запис»

@@ -278,10 +278,13 @@ struct CalendarScreen: View {
     // MARK: - WEEK
 
     private var weekContent: some View {
+        // Вибрали запис чи «Мій час» — сторінка прокручується до картки під сіткою
+        ScrollViewReader { proxy in
         ScrollView {
                 VStack(spacing: 12) {
                     WeekBoardCard(
                         appointments: userAppointments,
+                        scrollProxy: proxy,
                         focusDay: $focusDay,
                         dayTimeline: { AnyView(weekDayTimeline($0)) },
                         dayOffKeys: Set(userDayOffs.map(\.dayKey)),
@@ -293,6 +296,7 @@ struct CalendarScreen: View {
                     Color.clear.frame(height: 64)
                 }
                 .padding(.horizontal)
+        }
         }
     }
 

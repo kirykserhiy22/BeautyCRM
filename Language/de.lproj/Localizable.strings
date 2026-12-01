@@ -768,3 +768,4 @@
 "intro.myTime.point.warning" = "Trägst du versehentlich eine Kundin in diese Zeit ein, warnt dich die App und fragt nach.";
 "intro.myTime.point.stats" = "Diese Zeit zählt nicht als frei in „Freie Zeiten“ und „Monatsrhythmus“. Umsatz und Analyse bleiben gleich.";
 "intro.gotIt" = "Verstanden";
+"myTime.edit" = "Bearbeiten";

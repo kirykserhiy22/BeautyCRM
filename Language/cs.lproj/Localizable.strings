@@ -769,3 +769,4 @@
 "intro.myTime.point.warning" = "Když zapomenete a objednáte klientku na tento čas, aplikace vás upozorní a zeptá se, jestli určitě.";
 "intro.myTime.point.stats" = "Tento čas se nepočítá jako volný ve „Volných termínech“ a „Rytmu měsíce“. Příjmy a analytika se nemění.";
 "intro.gotIt" = "Rozumím";
+"myTime.edit" = "Upravit";
