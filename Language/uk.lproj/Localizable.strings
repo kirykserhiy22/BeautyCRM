@@ -740,3 +740,33 @@
 "expenses.title.placeholder.nail_artist" = "Назва, напр. «Гель-лаки й база»";
 "expenses.title.placeholder.lash_brow_artist" = "Назва, напр. «Вії та клей»";
 "analytics.dormant.lastVisit" = "Останній візит: %@";
+
+/* My time («Мій час») and feature intro */
+"myTime.title" = "Мій час";
+"myTime.new" = "Закрити час";
+"myTime.date" = "Дата";
+"myTime.from" = "З";
+"myTime.to" = "До";
+"myTime.invalidRange" = "Кінець має бути пізніше за початок";
+"myTime.overlapsAppointments" = "У цей час уже є записи: %d. Вони лишаться — перенесіть їх, якщо потрібно.";
+"myTime.note" = "Нотатка для себе";
+"myTime.note.placeholder" = "Своя нотатка";
+"myTime.note.footer" = "Бачите тільки ви. Можна залишити порожньою.";
+"myTime.preset.personal" = "Особисті справи";
+"myTime.preset.appointment" = "Мій запис";
+"myTime.preset.study" = "Навчання";
+"myTime.preset.rest" = "Відпочинок";
+"myTime.save" = "Закрити час";
+"myTime.delete" = "Видалити «Мій час»";
+"myTime.delete.confirm" = "Видалити цей блок? Час знову стане вільним для запису.";
+"myTime.warning.title" = "Ви забронювали цей час";
+"myTime.warning.message" = "%@ (%@). Все одно записати клієнтку?";
+"myTime.warning.confirm" = "Записати";
+"myTime.rhythm.day" = "мій час %@";
+"intro.myTime.title" = "Мій час";
+"intro.myTime.subtitle" = "Закрийте кілька годин для своїх справ — як вихідний, але лише частину дня.";
+"intro.myTime.point.block" = "Виберіть день і час, коли вас не буде на роботі, і додайте нотатку для себе. Клієнти її не бачать.";
+"intro.myTime.point.warning" = "Якщо забудете й запишете клієнтку на цей час, додаток попередить і спитає, чи точно записати.";
+"intro.myTime.point.stats" = "Цей час не рахується вільним у «Вільних віконцях» і «Ритмі місяця». Дохід і аналітика не змінюються.";
+"intro.gotIt" = "Зрозуміло";
+"myTime.edit" = "Змінити";

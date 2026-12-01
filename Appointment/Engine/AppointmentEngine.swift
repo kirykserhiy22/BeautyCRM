@@ -224,6 +224,21 @@ final class AppointmentEngine {
         return dayOffs.contains { $0.dayKey == key }
     }
 
+    // MARK: - MY TIME
+
+    // «Мій час», що перетинається із записом (найраніший). Не заборона: форма лише питає майстра.
+    // Видалені блоки й чужі (інший userID) відфільтровує той, хто викликає.
+    static func myTimeConflict(
+        start: Date,
+        duration: Int,
+        blocks: [MyTimeBlock]
+    ) -> MyTimeBlock? {
+        let end = start.addingTimeInterval(TimeInterval(max(duration, 1) * 60))
+        return blocks
+            .filter { $0.deletedAt == nil && $0.overlaps(start: start, end: end) }
+            .min { $0.start < $1.start }
+    }
+
     // MARK: - CREATE
 
     static func createAppointment(

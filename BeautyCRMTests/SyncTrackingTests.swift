@@ -13,7 +13,7 @@ final class SyncTrackingTests: XCTestCase {
 
     override func setUpWithError() throws {
         let container = try ModelContainer(
-            for: UserProfile.self, Client.self, Appointment.self, Service.self, DayOff.self, Expense.self,
+            for: UserProfile.self, Client.self, Appointment.self, Service.self, DayOff.self, Expense.self, MyTimeBlock.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         context = ModelContext(container)

@@ -739,3 +739,33 @@
 "expenses.title.placeholder.nail_artist" = "Name, z. B. „Gellack und Base“";
 "expenses.title.placeholder.lash_brow_artist" = "Name, z. B. „Wimpern und Kleber“";
 "analytics.dormant.lastVisit" = "Letzter Besuch: %@";
+
+/* My time («Мій час») and feature intro */
+"myTime.title" = "Meine Zeit";
+"myTime.new" = "Zeit blockieren";
+"myTime.date" = "Datum";
+"myTime.from" = "Von";
+"myTime.to" = "Bis";
+"myTime.invalidRange" = "Das Ende muss nach dem Beginn liegen";
+"myTime.overlapsAppointments" = "Zu dieser Zeit gibt es bereits Termine: %d. Sie bleiben bestehen — verschiebe sie bei Bedarf.";
+"myTime.note" = "Notiz für dich";
+"myTime.note.placeholder" = "Eigene Notiz";
+"myTime.note.footer" = "Nur du siehst sie. Du kannst sie leer lassen.";
+"myTime.preset.personal" = "Privat";
+"myTime.preset.appointment" = "Eigener Termin";
+"myTime.preset.study" = "Weiterbildung";
+"myTime.preset.rest" = "Pause";
+"myTime.save" = "Zeit blockieren";
+"myTime.delete" = "„Meine Zeit“ löschen";
+"myTime.delete.confirm" = "Diesen Block löschen? Die Zeit ist dann wieder frei für Termine.";
+"myTime.warning.title" = "Diese Zeit ist blockiert";
+"myTime.warning.message" = "%@ (%@). Trotzdem Termin eintragen?";
+"myTime.warning.confirm" = "Eintragen";
+"myTime.rhythm.day" = "meine Zeit %@";
+"intro.myTime.title" = "Meine Zeit";
+"intro.myTime.subtitle" = "Blockiere ein paar Stunden für dich — wie ein freier Tag, aber nur ein Teil davon.";
+"intro.myTime.point.block" = "Wähle Tag und Uhrzeit, an denen du nicht arbeitest, und füge eine Notiz für dich hinzu. Kundinnen sehen sie nicht.";
+"intro.myTime.point.warning" = "Trägst du versehentlich eine Kundin in diese Zeit ein, warnt dich die App und fragt nach.";
+"intro.myTime.point.stats" = "Diese Zeit zählt nicht als frei in „Freie Zeiten“ und „Monatsrhythmus“. Umsatz und Analyse bleiben gleich.";
+"intro.gotIt" = "Verstanden";
+"myTime.edit" = "Bearbeiten";

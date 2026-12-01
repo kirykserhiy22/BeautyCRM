@@ -30,6 +30,7 @@ enum DemoStore {
         var dayOffs: [UUID] = []
         // Optional: старі збережені демо (без витрат) читаються далі
         var expenses: [UUID]? = nil
+        var myTime: [UUID]? = nil
     }
 
     private static func key(_ userID: String) -> String { "demo.data.\(userID)" }
@@ -288,6 +289,15 @@ enum DemoData {
             snapshot.dayOffs.append(dayOff.id)
         }
 
+        // «Мій час»
+        var myTimeIDs: [UUID] = []
+        for block in plan.myTime {
+            let item = MyTimeBlock(userID: userID, start: block.start, end: block.end, note: block.note, calendar: calendar)
+            context.insert(item)
+            myTimeIDs.append(item.id)
+        }
+        snapshot.myTime = myTimeIDs
+
         // Витрати за рік: оренда щомісяця, матеріали, навчання, реклама — щоб було видно прибуток
         var expenseIDs: [UUID] = []
         func spend(_ monthsAgo: Int, day: Int, _ amount: Decimal, _ title: String, _ category: ExpenseCategory) {
@@ -395,6 +405,11 @@ enum DemoData {
         let expenseIDs = Set(snapshot.expenses ?? [])
         for expense in (try? context.fetch(FetchDescriptor<Expense>())) ?? [] where expenseIDs.contains(expense.id) {
             context.delete(expense)
+        }
+
+        let myTimeIDs = Set(snapshot.myTime ?? [])
+        for block in (try? context.fetch(FetchDescriptor<MyTimeBlock>())) ?? [] where myTimeIDs.contains(block.id) {
+            context.delete(block)
         }
 
         context.saveReportingErrors()

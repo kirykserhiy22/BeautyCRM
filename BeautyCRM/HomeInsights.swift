@@ -20,9 +20,11 @@ struct DayLoad: Equatable, Identifiable {
     let isDayOff: Bool
     // Скільки записів (заплановані й завершені)
     let appointmentCount: Int
+    // «Мій час» у робочих годинах (без того, що вже зайнято записами)
+    var myTimeMinutes: Int = 0
     var id: Date { day }
 
-    var freeMinutes: Int { max(workingMinutes - bookedMinutes, 0) }
+    var freeMinutes: Int { max(workingMinutes - bookedMinutes - myTimeMinutes, 0) }
 
     // 0…1
     var share: Double {
@@ -47,6 +49,7 @@ enum HomeInsights {
     static func monthLoad(
         appointments: [Appointment],
         dayOffKeys: Set<String>,
+        myTime: [MyTimeBlock] = [],
         workingHours: DayTimeScale,
         month: Date,
         calendar: Calendar = .current
@@ -87,13 +90,29 @@ enum HomeInsights {
                 }
             }
 
+            // «Мій час» у робочих годинах; накладки блоків не рахуємо двічі
+            var blocked: TimeInterval = 0
+            var blockCursor = dayStart
+            for block in myTime.filter({ $0.deletedAt == nil }).sorted(by: { $0.start < $1.start })
+                where block.end > blockCursor && block.start < dayEnd {
+                let start = max(block.start, blockCursor)
+                let end = min(block.end, dayEnd)
+                if end > start {
+                    blocked += end.timeIntervalSince(start)
+                    blockCursor = end
+                }
+            }
+            let workingMinutes = isDayOff ? 0 : working
+            let bookedMinutes = Int(booked / 60)
+
             days.append(
                 DayLoad(
                     day: day,
-                    bookedMinutes: Int(booked / 60),
-                    workingMinutes: isDayOff ? 0 : working,
+                    bookedMinutes: bookedMinutes,
+                    workingMinutes: workingMinutes,
                     isDayOff: isDayOff,
-                    appointmentCount: ofDay.count
+                    appointmentCount: ofDay.count,
+                    myTimeMinutes: min(Int(blocked / 60), max(workingMinutes - bookedMinutes, 0))
                 )
             )
             day = next

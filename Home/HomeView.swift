@@ -26,6 +26,11 @@ struct HomeView: View {
     @Environment(\.modelContext) private var context
 
     @Query private var profiles: [UserProfile]
+    @Query(filter: #Predicate<MyTimeBlock> { $0.deletedAt == nil })
+    private var myTimeBlocks: [MyTimeBlock]
+    private var userMyTime: [MyTimeBlock] {
+        myTimeBlocks.filter { $0.userID == appState.session.userID }
+    }
     @Query(filter: #Predicate<DayOff> { $0.deletedAt == nil })
     private var dayOffs: [DayOff]
     @Query(filter: #Predicate<Client> { $0.deletedAt == nil })
@@ -106,6 +111,7 @@ struct HomeView: View {
                             FreeWindowsCard(
                                 appointments: userAppointments,
                                 dayOffKeys: Set(dayOffs.filter { $0.userID == appState.session.userID }.map(\.dayKey)),
+                                myTime: userMyTime,
                                 workingHours: .workingHours(
                                     profiles.first { $0.authUserID == appState.session.userID }
                                 )
@@ -137,6 +143,7 @@ struct HomeView: View {
                             MonthRhythmCard(
                                 appointments: userAppointments,
                                 dayOffKeys: Set(dayOffs.filter { $0.userID == appState.session.userID }.map(\.dayKey)),
+                                myTime: userMyTime,
                                 workingHours: .workingHours(
                                     profiles.first { $0.authUserID == appState.session.userID }
                                 )

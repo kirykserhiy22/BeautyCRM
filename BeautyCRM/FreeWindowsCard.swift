@@ -14,6 +14,7 @@ struct FreeWindowsCard: View {
 
     let appointments: [Appointment]
     let dayOffKeys: Set<String>
+    var myTime: [MyTimeBlock] = []
     let workingHours: DayTimeScale
 
     @EnvironmentObject var theme: ThemeManager
@@ -43,11 +44,12 @@ struct FreeWindowsCard: View {
 
         let now = Date()
         // Віконця на 14 днів від сьогодні
-        let ahead = WeekBoard.days(appointments: appointments, dayOffKeys: dayOffKeys, from: now, count: 14, now: now, calendar: calendar)
+        let ahead = WeekBoard.days(appointments: appointments, dayOffKeys: dayOffKeys, myTime: myTime, from: now, count: 14, now: now, calendar: calendar)
         let windows = WeekBoard.freeWindows(days: ahead, hours: hours, now: now, calendar: calendar)
         let rolling = WeekBoard.days(
             appointments: appointments,
             dayOffKeys: dayOffKeys,
+            myTime: myTime,
             from: calendar.date(byAdding: .day, value: page * 7, to: now) ?? now,
             now: now,
             calendar: calendar

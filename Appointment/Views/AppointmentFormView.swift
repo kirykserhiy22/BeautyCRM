@@ -69,6 +69,8 @@ struct AppointmentFormView: View {
     @Query private var appointments: [Appointment]
     @Query(filter: #Predicate<DayOff> { $0.deletedAt == nil })
     private var dayOffs: [DayOff]
+    @Query(filter: #Predicate<MyTimeBlock> { $0.deletedAt == nil })
+    private var myTimeBlocks: [MyTimeBlock]
     @Query private var profiles: [UserProfile]
 
     // MARK: - CLIENT
@@ -101,6 +103,7 @@ struct AppointmentFormView: View {
     // не повинен на мить показатися «зайнятим часом» сам для себе
     @State private var didSave = false
     @State private var showDayOffWarning = false
+    @State private var myTimeWarning: MyTimeBlock?
     @State private var showHoursWarning = false
 
     // Як виглядала форма відразу після відкриття — щоб знати, чи щось змінили
@@ -201,10 +204,30 @@ struct AppointmentFormView: View {
             ) {
                 Button(localization.localizedString(for: "common.cancel"), role: .cancel) {}
                 Button(localization.localizedString(for: "appointment.dayOff.confirm")) {
-                    saveCheckingHours()
+                    saveCheckingMyTime()
                 }
             } message: {
                 Text(localization.localizedString(for: "appointment.dayOff.message"))
+            }
+            // «Мій час» майстра — можна, але питаємо з нотаткою
+            .alert(
+                localization.localizedString(for: "myTime.warning.title"),
+                isPresented: Binding(
+                    get: { myTimeWarning != nil },
+                    set: { if !$0 { myTimeWarning = nil } }
+                ),
+                presenting: myTimeWarning
+            ) { _ in
+                Button(localization.localizedString(for: "common.cancel"), role: .cancel) {}
+                Button(localization.localizedString(for: "myTime.warning.confirm")) {
+                    saveCheckingHours()
+                }
+            } message: { block in
+                Text(String(
+                    format: localization.localizedString(for: "myTime.warning.message"),
+                    block.note.isEmpty ? localization.localizedString(for: "myTime.title") : block.note,
+                    "\(AppFormatting.clock(block.start))–\(AppFormatting.clock(block.end))"
+                ))
             }
             // Поза робочими годинами — можна, але питаємо
             .alert(
@@ -758,7 +781,7 @@ private extension AppointmentFormView {
             if needsDayOffWarning {
                 showDayOffWarning = true
             } else {
-                saveCheckingHours()
+                saveCheckingMyTime()
             }
         } label: {
 
@@ -865,6 +888,24 @@ private extension AppointmentFormView {
             return appointment.startDate != date || appointment.duration != duration
         }
         return true
+    }
+
+    // Запис на «Мій час» (новий або змінений час) — спершу питаємо
+    private func saveCheckingMyTime() {
+        if let block = conflictingMyTime {
+            myTimeWarning = block
+        } else {
+            saveCheckingHours()
+        }
+    }
+
+    private var conflictingMyTime: MyTimeBlock? {
+        if case .edit(let appointment) = mode,
+           appointment.startDate == date, appointment.duration == duration {
+            return nil
+        }
+        let own = myTimeBlocks.filter { $0.userID == appState.session.userID }
+        return AppointmentEngine.myTimeConflict(start: date, duration: duration, blocks: own)
     }
 
     private func saveCheckingHours() {

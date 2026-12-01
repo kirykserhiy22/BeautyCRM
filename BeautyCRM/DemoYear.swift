@@ -65,6 +65,8 @@ struct DemoYearPlan {
     var clients: [PlannedClient] = []
     var visits: [PlannedVisit] = []
     var dayOffs: [Date] = []
+    // «Мій час»: кілька блоків для своїх справ (у минулому й попереду)
+    var myTime: [(start: Date, end: Date, note: String)] = []
 }
 
 
@@ -206,6 +208,22 @@ enum DemoYear {
 
         var booked: [[(start: Int, end: Int)]] = Array(repeating: [], count: dates.count)
         var activeCount = Array(repeating: 0, count: dates.count)   // без скасованих
+
+        // «Мій час» займаємо до записів, щоб клієнтки на нього не потрапили
+        var myTimeBlocks: [(offset: Int, start: Int, end: Int, note: String)] = []
+        for (wanted, start, end, note) in [
+            (-40, 13 * 60, 15 * 60, "Особисті справи"),
+            (-12, 9 * 60, 12 * 60, "Навчання"),
+            (3, 14 * 60, 16 * 60, "Мій запис"),
+            (9, 12 * 60, 13 * 60 + 30, "Особисті справи"),
+            (16, 9 * 60, 12 * 60, "Навчання")
+        ] {
+            var offset = wanted
+            while inRange(offset) && !isWork[offset + pastDays] { offset += 1 }
+            guard inRange(offset) else { continue }
+            booked[offset + pastDays].append((start, end))
+            myTimeBlocks.append((offset, start, end, note))
+        }
 
         func freeStart(_ offset: Int, minutes: Int, preferred: Int) -> Int? {
             let index = offset + pastDays
@@ -447,6 +465,14 @@ enum DemoYear {
 
         plan.visits.sort { $0.start < $1.start }
         plan.dayOffs = offDays.filter(inRange).sorted().map(date)
+        plan.myTime = myTimeBlocks.map { block in
+            let day = date(block.offset)
+            return (
+                calendar.date(byAdding: .minute, value: block.start, to: day) ?? day,
+                calendar.date(byAdding: .minute, value: block.end, to: day) ?? day,
+                block.note
+            )
+        }
         return plan
     }
 }
