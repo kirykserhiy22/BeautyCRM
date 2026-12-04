@@ -152,7 +152,6 @@ struct DemoContent {
                     ("demo-nails-manicure-1", "Нюд, мигдаль"),
                     ("demo-nails-manicure-2", "Дизайн з блиском"),
                     ("demo-nails-manicure-7", "Нюд із золотом"),
-                    ("demo-nails-manicure-8", "Френч"),
                     ("demo-nails-manicure-9", "Бордо"),
                     ("demo-nails-pedicure-1", "Педикюр, світле покриття"),
                     ("demo-nails-pedicure-2", "Педикюр, бордо")
