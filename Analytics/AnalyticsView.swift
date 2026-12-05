@@ -860,8 +860,11 @@ struct AnalyticsView: View {
 
                 AxisValueLabel {
 
+                    // Swift Charts на деяких версіях iOS малює підпис під кожним стовпчиком,
+                    // хоч ми й передали лише 1, 5, 10… — тому перевіряємо ще раз тут
                     if
                         let key = value.as(String.self),
+                        xAxisLabelKeys(count: items.count).contains(key),
                         let index = Int(key),
                         items.indices.contains(index)
                     {
@@ -924,7 +927,8 @@ struct AnalyticsView: View {
         .chartXAxis {
             AxisMarks(values: xAxisLabelKeys(count: items.count)) { value in
                 AxisValueLabel {
-                    if let key = value.as(String.self), let index = Int(key), items.indices.contains(index) {
+                    if let key = value.as(String.self), xAxisLabelKeys(count: items.count).contains(key),
+                       let index = Int(key), items.indices.contains(index) {
                         Text(axisLabel(for: items[index].date))
                             .font(.caption2)
                             .foregroundColor(colors.textSecondary)
@@ -945,10 +949,12 @@ struct AnalyticsView: View {
     }
 
 
-    // Які стовпчики підписувати: у місяці — 1, 5, 10, 15…, інакше всі
+    // Які стовпчики підписувати: днів місяця (понад 12 стовпчиків) — лише 1, 5, 10, 15…,
+    // тиждень і рік — усі. Рахуємо за кількістю стовпчиків, а не за вибраним періодом:
+    // графік не має показати 31 підпис, навіть якщо період ще не встиг оновитись
     private func xAxisLabelKeys(count: Int) -> [String] {
 
-        guard selectedPeriod == .month else {
+        guard count > 12 else {
             return (0..<count).map { String($0) }
         }
 
