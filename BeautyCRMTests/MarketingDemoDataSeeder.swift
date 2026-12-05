@@ -220,6 +220,11 @@ final class MarketingDemoDataSeeder: XCTestCase {
             context.delete(appointment)
         }
 
+        // «Мій час» на ці два дні теж: він стояв між старими записами й наклався б на нові
+        for block in try context.fetch(FetchDescriptor<MyTimeBlock>()) where block.start >= today && block.start < afterTomorrow {
+            context.delete(block)
+        }
+
         let services = try context.fetch(FetchDescriptor<Service>(predicate: #Predicate { $0.userID == userID }))
         func service(_ index: Int) -> (Service, Decimal) {
             let item = content.services[index]
@@ -266,10 +271,16 @@ final class MarketingDemoDataSeeder: XCTestCase {
         book(others[1], at(0, base - 120), [1])                   // закінчився, ще не завершений
         let next = book(referenceClient, at(0, base + 30), [1, 0])
         book(others[2], at(0, base + 240), [0])
-        book(others[3], at(1, 10 * 60), [0])
-        book(others[4], at(1, 12 * 60), [1])
-        book(others[5], at(1, 15 * 60), [2])
-        book(others[6], at(1, 17 * 60), [4])
+
+        // Завтра: чотири записи підряд з 9:00 до 18:30 — проміжки від тривалості послуг, без накладань
+        let tomorrow = [0, 1, 2, 4]
+        let busy = tomorrow.reduce(0) { $0 + content.services[$1].minutes }
+        let gap = max(0, (9 * 60 + 30 - busy) / (tomorrow.count - 1) / 30 * 30)
+        var start = 9 * 60
+        for (index, picked) in tomorrow.enumerated() {
+            book(others[index + 3], at(1, start), [picked])
+            start += content.services[picked].minutes + gap
+        }
         references.forEach { $0.appointmentID = next.id }
 
         try context.save()

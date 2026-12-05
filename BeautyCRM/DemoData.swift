@@ -105,12 +105,13 @@ struct DemoContent {
                     "Фарба 6.1 + 30 г освітлювача, витримка 35 хв",
                     "Тонування 9.1, без жовтизни",
                     "Наступного разу — на 1 см коротше",
-                    "Мідь 7.44, корінь у тон"
+                    "Корінь у тон, довжина без змін"
                 ],
                 workPairs: [
                     ("demo-hair-before-blond", "demo-hair-after-blond", "Корінь 6.1 + тонування 9.1"),
                     ("demo-hair-before-copper", "demo-hair-after-copper", "Мідь 7.44"),
-                    ("demo-hair-before-dark", "demo-hair-after-dark", "Освітлення з темної бази")
+                    ("demo-hair-before-dark", "demo-hair-after-dark", "Освітлення з темної бази"),
+                    ("demo-hair-before-airtouch", "demo-hair-after-airtouch", "AirTouch, холодний блонд")
                 ],
                 workSingles: [
                     ("demo-hair-airtouch-1", "AirTouch, холодний блонд"),

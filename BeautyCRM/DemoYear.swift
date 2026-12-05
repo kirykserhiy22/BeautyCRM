@@ -396,9 +396,17 @@ enum DemoYear {
                 activeCount[index] += 1
             }
 
+            // У клієнтки з фото «до/після» нотатка — про те саме фарбування, що на фото
+            // (і лише до візитів зі змінною ціною: для стрижки формула фарби зайва)
+            var note = rng.chance(0.2) ? rng.element(content.visitNotes) : nil
+            if note != nil, client < content.workPairs.count {
+                let isColoring = picked.contains { content.services[$0.index].price == nil }
+                note = isColoring ? content.workPairs[client].caption : nil
+            }
+
             plan.visits.append(.init(
                 client: client, start: start, minutes: minutes, services: picked, extra: extra, status: status,
-                refund: refund, note: rng.chance(0.2) ? rng.element(content.visitNotes) : nil
+                refund: refund, note: note
             ))
         }
 
