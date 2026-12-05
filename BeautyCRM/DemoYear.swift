@@ -56,7 +56,7 @@ struct DemoYearPlan {
         let start: Date
         let minutes: Int
         let services: [(index: Int, price: Decimal)]   // індекс у DemoContent.services і планова ціна
-        let extra: Decimal                             // доплата при завершенні (чайові, складніший дизайн)
+        let tip: Decimal?                              // чайові при завершенні (окремо від оплати послуг)
         let status: AppointmentStatus
         let refund: (amount: Decimal, reason: String)?
         let note: String?
@@ -372,16 +372,18 @@ enum DemoYear {
             let end = start.addingTimeInterval(Double(minutes) * 60)
             var status: AppointmentStatus = .active
             var refund: (amount: Decimal, reason: String)?
-            var extra: Decimal = 0
+            var tip: Decimal?
 
             if end <= now {
                 if mayCancel, rng.chance(0.03) {
                     status = .cancelled
                 } else {
                     status = .completed
-                    if rng.chance(0.15) { extra = 5 }
+                    // Кожна сьома-восьма залишає чайові: 5–20 (сума — від дня й клієнтки,
+                    // без нового виклику rng, щоб решта річних даних не зсунулась)
+                    if rng.chance(0.15) { tip = Decimal([5, 10, 5, 15, 10, 20][abs(client + offset * 7) % 6]) }
                     if rng.chance(0.012) {
-                        let total = picked.reduce(extra) { $0 + $1.price }
+                        let total = picked.reduce(Decimal(0)) { $0 + $1.price }
                         let half = NSDecimalNumber(decimal: total).doubleValue / 2
                         refund = (total <= 20 ? total : Decimal(Int((half / 5).rounded()) * 5), rng.element(refundReasons))
                     }
@@ -405,7 +407,7 @@ enum DemoYear {
             }
 
             plan.visits.append(.init(
-                client: client, start: start, minutes: minutes, services: picked, extra: extra, status: status,
+                client: client, start: start, minutes: minutes, services: picked, tip: tip, status: status,
                 refund: refund, note: note
             ))
         }

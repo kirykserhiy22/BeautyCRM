@@ -558,7 +558,7 @@
 // Виправлення завершених записів і «Усі записи»
 "appointment.fix" = "Popraw";
 "appointment.fix.title" = "Popraw wizytę";
-"appointment.fix.amount" = "Zmień kwotę";
+"appointment.fix.amount" = "Zmień kwotę lub napiwek";
 "appointment.fix.refund" = "Zwrot pieniędzy";
 "appointment.fix.reopen" = "Przywróć do zaplanowanych";
 "appointment.editAmount.title" = "Zmień kwotę";
@@ -805,3 +805,15 @@
 "settings.showTipsAgain" = "Pokaż wskazówki ponownie";
 "settings.showTipsAgain.done" = "Wskazówki pojawią się znowu, gdy otworzysz funkcje.";
 "myTime.edit" = "Edytuj";
+
+/* Чайові */
+"tips.title" = "Napiwek";
+"tips.add" = "Napiwek";
+"tips.remove" = "Usuń napiwek";
+"tips.amountPlaceholder" = "Kwota napiwku";
+"tips.receivedTotal" = "Otrzymano z napiwkiem";
+"tips.analytics.title" = "napiwki";
+"tips.analytics.detail" = "%1$d z %2$d wizyt · średnio %3$@";
+"tips.line" = "Napiwek %@";
+"day.tips" = "napiwki";
+"profit.split.tipsIncluded" = "w tym napiwki — %@";

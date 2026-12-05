@@ -248,6 +248,16 @@ struct AnalyticsView: View {
             } else {
                 statsGrid(summary)
 
+                // Чайові — окремо від доходу за послуги; картка лише коли вони були
+                if summary.tips.count > 0 {
+                    TipsCard(
+                        tips: summary.tips,
+                        appointmentCount: summary.appointmentCount,
+                        periodTitle: periodDescription,
+                        comparisonText: summary.tips.comparison.map(comparisonText)
+                    )
+                }
+
                 let slices = AnalyticsInsights.serviceSlices(summary.topServices)
                 if !slices.isEmpty {
                     ServiceDonutCard(slices: slices, periodTitle: periodDescription)

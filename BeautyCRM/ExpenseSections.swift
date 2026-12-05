@@ -441,6 +441,14 @@ struct ProfitTabView<ChartView: View>: View {
                     percent: profit.revenue > 0 ? 100 : nil,
                     amount: profit.revenue
                 )
+                if profit.tips > 0 {
+                    Text(String(format: localized("profit.split.tipsIncluded"), currency.format(profit.tips)))
+                        .font(.caption)
+                        .foregroundColor(colors.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading, 20)
+                        .accessibilityIdentifier("profit.tips")
+                }
                 splitRow(
                     color: colors.textSecondary.opacity(0.45),
                     title: "profit.split.expenses",

@@ -19,6 +19,8 @@ struct DayCompleteSummary {
     }
 
     let earned: Decimal
+    // Чайові за сьогодні — окремо від «зароблено»
+    let tips: Decimal
     let clientCount: Int
     let workMinutes: Int
     let done: [Done]
@@ -66,6 +68,7 @@ enum DayComplete {
 
         return DayCompleteSummary(
             earned: completedToday.reduce(Decimal(0)) { $0 + ($1.netPrice ?? 0) },
+            tips: completedToday.reduce(Decimal(0)) { $0 + ($1.tipAmount ?? 0) },
             clientCount: Set(completedToday.map(\.clientID)).count,
             workMinutes: completedToday.reduce(0) { $0 + $1.duration },
             done: completedToday.map {

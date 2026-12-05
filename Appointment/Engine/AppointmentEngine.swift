@@ -393,7 +393,8 @@ final class AppointmentEngine {
     static func complete(
         appointment: Appointment,
         finalServicePrices: [UUID: Decimal],
-        addedServices: [AppointmentServiceItem] = []
+        addedServices: [AppointmentServiceItem] = [],
+        tip: Decimal? = nil
     ) -> Result<Void, AppointmentError> {
 
         guard appointment.status.canChange(to: .completed) else {
@@ -423,6 +424,7 @@ final class AppointmentEngine {
         }
 
         appointment.finalPrice = total
+        appointment.tipAmount = normalizedTip(tip)
         appointment.status = .completed
         appointment.completedAt = Date()
 
@@ -460,6 +462,28 @@ final class AppointmentEngine {
         }
 
         return .success(())
+    }
+
+    // Чайові завершеного запису: додати, виправити або прибрати (nil чи 0).
+    // На оплату послуг і повернення не впливають
+    @discardableResult
+    static func setTip(
+        appointment: Appointment,
+        amount: Decimal?
+    ) -> Result<Void, AppointmentError> {
+
+        guard appointment.status == .completed else {
+            return .failure(.invalidStatus)
+        }
+
+        appointment.tipAmount = normalizedTip(amount)
+        return .success(())
+    }
+
+    // 0 і від'ємні суми — це «чайових не було»
+    private static func normalizedTip(_ amount: Decimal?) -> Decimal? {
+        guard let amount, amount > 0 else { return nil }
+        return amount
     }
 
     // Повернення коштів: сума й причина. nil або 0 — прибрати повернення
@@ -525,6 +549,7 @@ final class AppointmentEngine {
         appointment.refundAmount = nil
         appointment.refundReason = nil
         appointment.refundedAt = nil
+        appointment.tipAmount = nil
 
         return .success(())
     }

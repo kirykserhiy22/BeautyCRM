@@ -558,7 +558,7 @@
 // Виправлення завершених записів і «Усі записи»
 "appointment.fix" = "Korrigieren";
 "appointment.fix.title" = "Termin korrigieren";
-"appointment.fix.amount" = "Betrag ändern";
+"appointment.fix.amount" = "Betrag oder Trinkgeld ändern";
 "appointment.fix.refund" = "Rückerstattung";
 "appointment.fix.reopen" = "Zurück zu geplant";
 "appointment.editAmount.title" = "Betrag ändern";
@@ -805,3 +805,15 @@
 "settings.showTipsAgain" = "Hinweise erneut zeigen";
 "settings.showTipsAgain.done" = "Die Hinweise erscheinen wieder, wenn Sie Funktionen öffnen.";
 "myTime.edit" = "Bearbeiten";
+
+/* Чайові */
+"tips.title" = "Trinkgeld";
+"tips.add" = "Trinkgeld";
+"tips.remove" = "Trinkgeld entfernen";
+"tips.amountPlaceholder" = "Trinkgeld-Betrag";
+"tips.receivedTotal" = "Erhalten inkl. Trinkgeld";
+"tips.analytics.title" = "Trinkgeld";
+"tips.analytics.detail" = "%1$d von %2$d Terminen · im Schnitt %3$@";
+"tips.line" = "Trinkgeld %@";
+"day.tips" = "Trinkgeld";
+"profit.split.tipsIncluded" = "davon Trinkgeld — %@";

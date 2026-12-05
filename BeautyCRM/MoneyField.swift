@@ -16,6 +16,9 @@ struct MoneyField: View {
     // nil — поле порожнє або там не сума
     @Binding var value: Decimal?
 
+    // Необов'язково: екран дізнається, що введено не суму (щоб вимкнути «Підтвердити»)
+    var isInvalid: Binding<Bool>? = nil
+
     @EnvironmentObject var theme: ThemeManager
 
     @State private var text = ""
@@ -34,6 +37,7 @@ struct MoneyField: View {
             }
             .onChange(of: text) {
                 value = AppFormatting.parseMoney(text)
+                isInvalid?.wrappedValue = Self.isInvalid(text)
             }
     }
 

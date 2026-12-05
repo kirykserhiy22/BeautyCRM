@@ -217,6 +217,16 @@ struct ClientVisitHistoryView: View {
                     .lineLimit(2)
             }
 
+            // Чайові — окремим рядком, не в сумі візиту
+            if visit.status == .completed, let tip = visit.tipAmount {
+                Label(
+                    String(format: localization.localizedString(for: "tips.line"), currency.format(tip)),
+                    systemImage: "heart"
+                )
+                .font(.caption)
+                .foregroundColor(colors.accent)
+            }
+
             if let notes = visit.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
                 Text(notes)
                     .font(.caption)
@@ -333,6 +343,18 @@ struct ClientVisitDetailView: View {
                     }
                     .foregroundColor(colors.textPrimary)
                     .padding(.vertical, 10)
+
+                    // Чайові — поверх оплати послуг
+                    if appointment.status == .completed, let tip = appointment.tipAmount {
+                        HStack {
+                            Label(localization.localizedString(for: "tips.title"), systemImage: "heart")
+                            Spacer()
+                            Text("+" + currency.format(tip))
+                        }
+                        .font(.subheadline)
+                        .foregroundColor(colors.accent)
+                        .padding(.bottom, 10)
+                    }
 
                     if let paid, paid != appointment.totalPlannedPrice {
                         Text(

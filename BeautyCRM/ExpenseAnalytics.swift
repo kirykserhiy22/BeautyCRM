@@ -37,7 +37,10 @@ struct ExpenseSummary {
 
 struct ProfitSummary: Equatable {
 
+    // Дохід разом із чайовими: це теж гроші майстра
     let revenue: Decimal
+    // Скільки з доходу — чайові (показуємо окремим рядком)
+    let tips: Decimal
     let expenses: Decimal
     // Може бути від'ємним — місяць у мінусі
     let profit: Decimal
@@ -129,11 +132,12 @@ extension AnalyticsEngine {
         expenses: ExpenseSummary
     ) -> ProfitSummary {
 
-        let profit = revenue.revenue - expenses.total
+        let income = revenue.revenue + revenue.tips.total
+        let profit = income - expenses.total
 
         func percent(_ value: Decimal) -> Int? {
-            guard revenue.revenue > 0 else { return nil }
-            return Int((value / revenue.revenue * 100).doubleValue.rounded())
+            guard income > 0 else { return nil }
+            return Int((value / income * 100).doubleValue.rounded())
         }
 
         let spentByDate = Dictionary(
@@ -142,14 +146,16 @@ extension AnalyticsEngine {
         )
 
         return ProfitSummary(
-            revenue: revenue.revenue,
+            revenue: income,
+            tips: revenue.tips.total,
             expenses: expenses.total,
             profit: profit,
             marginPercent: percent(profit),
             expensePercent: percent(expenses.total),
             chart: revenue.chart.map {
                 let spent = spentByDate[$0.date] ?? 0
-                return ProfitChartPoint(date: $0.date, profit: $0.revenue - spent, revenue: $0.revenue, expenses: spent)
+                let earned = $0.revenue + $0.tips
+                return ProfitChartPoint(date: $0.date, profit: earned - spent, revenue: earned, expenses: spent)
             }
         )
     }
