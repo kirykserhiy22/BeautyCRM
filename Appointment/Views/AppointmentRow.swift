@@ -40,6 +40,10 @@ struct AppointmentRow: View {
     @State private var referenceStart: ReferenceViewerStart?
     // Нотатка до візиту: що робили, що не сподобалось — потім видно в історії візитів клієнта
     @State private var completionNotes = ""
+    // Чайові: поле з'являється лише після «+ Чайові» (чайові залишають не завжди)
+    @State private var tip: Decimal?
+    @State private var showTipField = false
+    @State private var isTipInvalid = false
     // Завершений запис: «Виправити» → змінити суму, повернення, повернути в заплановані
     @State private var showFixMenu = false
     @State private var isEditingAmount = false
@@ -58,6 +62,9 @@ struct AppointmentRow: View {
         let services = Array(appt.services)
 
         completionNotes = appt.notes ?? ""
+        tip = appt.tipAmount
+        showTipField = appt.tipAmount != nil
+        isTipInvalid = false
 
         completionItems = services.map {
             CompletionServiceItem(
@@ -537,6 +544,9 @@ struct AppointmentRow: View {
                 completionNotes = ""
                 addedServiceIDs = []
                 isEditingAmount = false
+                tip = nil
+                showTipField = false
+                isTipInvalid = false
             }
         ) {
             
@@ -648,6 +658,8 @@ struct AppointmentRow: View {
                             .font(.title3.bold())
                         }
 
+                        tipSection
+
                         VStack(alignment: .leading, spacing: 8) {
 
                             FormSectionTitle(
@@ -678,11 +690,14 @@ struct AppointmentRow: View {
                                 AppFormatting.parseMoney($0)
                             }
                             
+                            let tipToSave = showTipField ? tip : nil
+
                             if isEditingAmount {
                                 AppointmentEngine.editCompleted(
                                     appointment: appt,
                                     finalServicePrices: mapped
                                 )
+                                AppointmentEngine.setTip(appointment: appt, amount: tipToSave)
                             } else {
                                 AppointmentEngine.complete(
                                     appointment: appt,
@@ -693,7 +708,8 @@ struct AppointmentRow: View {
                                             serviceName: $0.serviceName,
                                             plannedPrice: mapped[$0.serviceID] ?? $0.plannedPrice
                                         )
-                                    }
+                                    },
+                                    tip: tipToSave
                                 )
                             }
 
@@ -941,6 +957,81 @@ private extension AppointmentRow {
 
     var canConfirmCompletion: Bool {
         completionItems.allSatisfy { !isPriceInvalid($0.serviceID) }
+            && !(showTipField && isTipInvalid)
+    }
+
+    // «+ Чайові» → поле суми; під ним — скільки майстер отримав разом.
+    // Чайові окремо від «Усього»: це не оплата послуг
+    @ViewBuilder
+    var tipSection: some View {
+
+        if showTipField {
+
+            VStack(alignment: .leading, spacing: 8) {
+
+                HStack {
+                    Label(
+                        localization.localizedString(for: "tips.title"),
+                        systemImage: "heart"
+                    )
+                    .font(.headline)
+
+                    Spacer()
+
+                    Button {
+                        tip = nil
+                        isTipInvalid = false
+                        showTipField = false
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(colors.textSecondary)
+                    }
+                    .accessibilityLabel(localization.localizedString(for: "tips.remove"))
+                    .accessibilityIdentifier("completion.removeTip")
+                }
+
+                MoneyField(
+                    placeholder: localization.localizedString(for: "tips.amountPlaceholder"),
+                    value: $tip,
+                    isInvalid: $isTipInvalid
+                )
+                .accessibilityIdentifier("completion.tip")
+
+                if isTipInvalid {
+                    Text(localization.localizedString(for: "money.invalid"))
+                        .font(.caption)
+                        .foregroundColor(colors.danger)
+                }
+            }
+            .padding()
+            .background(colors.card)
+            .cornerRadius(16)
+
+            if let tip, tip > 0 {
+                HStack {
+                    Text(localization.localizedString(for: "tips.receivedTotal"))
+                    Spacer()
+                    Text(currencyManager.format(finalTotal + tip))
+                        .fontWeight(.semibold)
+                }
+                .font(.subheadline)
+                .foregroundColor(colors.textSecondary)
+            }
+
+        } else {
+
+            Button {
+                showTipField = true
+            } label: {
+                Label(
+                    localization.localizedString(for: "tips.add"),
+                    systemImage: "plus"
+                )
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(colors.accent)
+            }
+            .accessibilityIdentifier("completion.addTip")
+        }
     }
 
     var finalTotal: Decimal {

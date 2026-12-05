@@ -558,7 +558,7 @@
 // Виправлення завершених записів і «Усі записи»
 "appointment.fix" = "Fix";
 "appointment.fix.title" = "Fix appointment";
-"appointment.fix.amount" = "Change amount";
+"appointment.fix.amount" = "Change amount or tip";
 "appointment.fix.refund" = "Refund";
 "appointment.fix.reopen" = "Move back to planned";
 "appointment.editAmount.title" = "Change amount";
@@ -805,3 +805,15 @@
 "settings.showTipsAgain" = "Show tips again";
 "settings.showTipsAgain.done" = "Tips will appear again when you open features.";
 "myTime.edit" = "Edit";
+
+/* Чайові */
+"tips.title" = "Tip";
+"tips.add" = "Tip";
+"tips.remove" = "Remove tip";
+"tips.amountPlaceholder" = "Tip amount";
+"tips.receivedTotal" = "Received including tip";
+"tips.analytics.title" = "tips";
+"tips.analytics.detail" = "%1$d of %2$d appointments · %3$@ on average";
+"tips.line" = "Tip %@";
+"day.tips" = "tips";
+"profit.split.tipsIncluded" = "including tips — %@";

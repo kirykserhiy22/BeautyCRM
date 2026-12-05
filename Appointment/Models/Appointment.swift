@@ -72,6 +72,10 @@ final class Appointment: SyncTrackable {
     var refundReason: String? = nil
     var refundedAt: Date? = nil
 
+    // Чайові від клієнта: окремо від оплати послуг — не входять у finalPrice,
+    // netPrice, повернення й графік доходів. nil — чайових не було
+    var tipAmount: Decimal? = nil
+
     // MARK: - SYNC
 
     var workspaceID: UUID? = nil

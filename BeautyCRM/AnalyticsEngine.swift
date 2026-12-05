@@ -44,6 +44,20 @@ struct AnalyticsSummary {
 
     // Послуга, що принесла найбільше грошей за період
     let leadingService: AnalyticsServiceShare?
+
+    // Чайові — окремо: не входять у revenue, середній чек і графік
+    let tips: AnalyticsTips
+}
+
+
+struct AnalyticsTips: Equatable {
+
+    let total: Decimal
+    // Скільки завершених записів було з чайовими
+    let count: Int
+    // Середні чайові серед записів, де їх залишили
+    let average: Decimal
+    let comparison: AnalyticsComparison?
 }
 
 
@@ -173,7 +187,8 @@ enum AnalyticsEngine {
             ),
             newClientCount: newClientCount(allCompleted: allCompleted, completed: completed, interval: interval),
             returningClientPercent: returningClientPercent(allCompleted: allCompleted, completed: completed, interval: interval),
-            leadingService: leadingService(services)
+            leadingService: leadingService(services),
+            tips: tips(completed, allCompleted: allCompleted, period: period, interval: interval, now: now, calendar: calendar)
         )
     }
 
@@ -182,13 +197,15 @@ enum AnalyticsEngine {
 
     // Місяць, що ще триває, порівнюємо з тими самими днями попереднього:
     // 10 днів листопада проти всього жовтня завжди виглядали б провалом
+    // amount — що порівнюємо: за замовчуванням дохід, для чайових — чайові
     static func comparison(
         revenue: Decimal,
         allCompleted: [Appointment],
         period: AnalyticsPeriod,
         interval: DateInterval,
         now: Date,
-        calendar: Calendar
+        calendar: Calendar,
+        amount: (Appointment) -> Decimal = { $0.netPrice ?? 0 }
     ) -> AnalyticsComparison? {
 
         guard revenue > 0 else {
@@ -217,7 +234,7 @@ enum AnalyticsEngine {
 
         let previous = allCompleted
             .filter { $0.startDate >= previousStart && $0.startDate < previousEnd }
-            .reduce(Decimal(0)) { $0 + ($1.netPrice ?? 0) }
+            .reduce(Decimal(0)) { $0 + amount($1) }
 
         guard previous > 0 else {
             return nil
@@ -228,6 +245,37 @@ enum AnalyticsEngine {
         return AnalyticsComparison(
             percent: Int(change.doubleValue.rounded()),
             isPartial: isPartial
+        )
+    }
+
+
+    // MARK: - TIPS
+
+    static func tips(
+        _ completed: [Appointment],
+        allCompleted: [Appointment],
+        period: AnalyticsPeriod,
+        interval: DateInterval,
+        now: Date,
+        calendar: Calendar
+    ) -> AnalyticsTips {
+
+        let tipped = completed.compactMap { $0.tipAmount }.filter { $0 > 0 }
+        let total = tipped.reduce(Decimal(0), +)
+
+        return AnalyticsTips(
+            total: total,
+            count: tipped.count,
+            average: tipped.isEmpty ? 0 : total / Decimal(tipped.count),
+            comparison: comparison(
+                revenue: total,
+                allCompleted: allCompleted,
+                period: period,
+                interval: interval,
+                now: now,
+                calendar: calendar,
+                amount: { $0.tipAmount ?? 0 }
+            )
         )
     }
 
@@ -384,22 +432,23 @@ enum AnalyticsEngine {
         // Один стовпчик = день (тиждень, місяць) або місяць (рік)
         let unit: Calendar.Component = period == .year ? .month : .day
 
-        var buckets: [Date: (revenue: Decimal, count: Int)] = [:]
+        var buckets: [Date: (revenue: Decimal, count: Int, tips: Decimal)] = [:]
 
         for appointment in completed {
             guard let bucket = calendar.dateInterval(of: unit, for: appointment.startDate)?.start else {
                 continue
             }
-            buckets[bucket, default: (0, 0)].revenue += appointment.netPrice ?? 0
-            buckets[bucket, default: (0, 0)].count += 1
+            buckets[bucket, default: (0, 0, 0)].revenue += appointment.netPrice ?? 0
+            buckets[bucket, default: (0, 0, 0)].count += 1
+            buckets[bucket, default: (0, 0, 0)].tips += appointment.tipAmount ?? 0
         }
 
         var items: [AnalyticsChartItem] = []
         var date = interval.start
 
         while date < interval.end {
-            let bucket = buckets[date] ?? (0, 0)
-            items.append(AnalyticsChartItem(date: date, revenue: bucket.revenue, count: bucket.count))
+            let bucket = buckets[date] ?? (0, 0, 0)
+            items.append(AnalyticsChartItem(date: date, revenue: bucket.revenue, count: bucket.count, tips: bucket.tips))
 
             guard let next = calendar.date(byAdding: unit, value: 1, to: date) else {
                 break

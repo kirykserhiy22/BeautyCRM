@@ -186,9 +186,12 @@ struct MonthRhythmCard: View {
             }
         }
         .chartXAxis {
-            AxisMarks(values: [1, 5, 10, 15, 20, 25, 30].filter { $0 <= days.count }.map { String($0 - 1) }) { value in
+            let labelled = [1, 5, 10, 15, 20, 25, 30].filter { $0 <= days.count }.map { String($0 - 1) }
+            AxisMarks(values: labelled) { value in
                 AxisValueLabel {
-                    if let key = value.as(String.self), let index = Int(key), days.indices.contains(index) {
+                    // Підпис лише під 1, 5, 10… — навіть якщо Charts покличе нас для кожного дня
+                    if let key = value.as(String.self), labelled.contains(key),
+                       let index = Int(key), days.indices.contains(index) {
                         Text(dayNumber(days[index].day))
                             .font(.caption2)
                             .foregroundColor(isToday(days[index].day) ? colors.accent : colors.textSecondary)

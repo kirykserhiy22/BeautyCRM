@@ -264,10 +264,7 @@ enum DemoData {
             case .completed:
                 var prices: [UUID: Decimal] = [:]
                 for item in appointment.services { prices[item.serviceID] = item.plannedPrice }
-                if let first = appointment.services.first {
-                    prices[first.serviceID] = first.plannedPrice + visit.extra
-                }
-                AppointmentEngine.complete(appointment: appointment, finalServicePrices: prices)
+                AppointmentEngine.complete(appointment: appointment, finalServicePrices: prices, tip: visit.tip)
                 appointment.completedAt = end
                 if let refund = visit.refund {
                     _ = AppointmentEngine.refund(appointment: appointment, amount: refund.amount, reason: refund.reason,

@@ -559,7 +559,7 @@
 // Виправлення завершених записів і «Усі записи»
 "appointment.fix" = "Виправити";
 "appointment.fix.title" = "Виправити запис";
-"appointment.fix.amount" = "Змінити суму";
+"appointment.fix.amount" = "Змінити суму або чайові";
 "appointment.fix.refund" = "Повернення коштів";
 "appointment.fix.reopen" = "Повернути в заплановані";
 "appointment.editAmount.title" = "Змінити суму";
@@ -806,3 +806,15 @@
 "settings.showTipsAgain" = "Показати підказки знову";
 "settings.showTipsAgain.done" = "Підказки з'являться знову, коли відкриєте функції.";
 "myTime.edit" = "Змінити";
+
+/* Чайові */
+"tips.title" = "Чайові";
+"tips.add" = "Чайові";
+"tips.remove" = "Прибрати чайові";
+"tips.amountPlaceholder" = "Сума чайових";
+"tips.receivedTotal" = "Отримано разом із чайовими";
+"tips.analytics.title" = "чайові";
+"tips.analytics.detail" = "%1$d із %2$d записів · у середньому %3$@";
+"tips.line" = "Чайові %@";
+"day.tips" = "чайові";
+"profit.split.tipsIncluded" = "з них чайові — %@";

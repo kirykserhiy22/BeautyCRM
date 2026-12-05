@@ -37,6 +37,8 @@ struct AnalyticsChartItem: Identifiable {
     let date: Date
     let revenue: Decimal
     let count: Int
+    // Чайові цього дня (місяця) — у стовпчик доходу не входять, потрібні для «Прибутку»
+    var tips: Decimal = 0
 
     // Тільки для малювання графіка
     var value: Double { revenue.doubleValue }

@@ -559,7 +559,7 @@
 // Виправлення завершених записів і «Усі записи»
 "appointment.fix" = "Opravit";
 "appointment.fix.title" = "Opravit termín";
-"appointment.fix.amount" = "Změnit částku";
+"appointment.fix.amount" = "Změnit částku nebo spropitné";
 "appointment.fix.refund" = "Vrácení peněz";
 "appointment.fix.reopen" = "Vrátit mezi plánované";
 "appointment.editAmount.title" = "Změnit částku";
@@ -806,3 +806,15 @@
 "settings.showTipsAgain" = "Znovu zobrazit tipy";
 "settings.showTipsAgain.done" = "Tipy se znovu objeví, až otevřete funkce.";
 "myTime.edit" = "Upravit";
+
+/* Чайові */
+"tips.title" = "Spropitné";
+"tips.add" = "Spropitné";
+"tips.remove" = "Odebrat spropitné";
+"tips.amountPlaceholder" = "Výše spropitného";
+"tips.receivedTotal" = "Přijato včetně spropitného";
+"tips.analytics.title" = "spropitné";
+"tips.analytics.detail" = "%1$d z %2$d rezervací · průměrně %3$@";
+"tips.line" = "Spropitné %@";
+"day.tips" = "spropitné";
+"profit.split.tipsIncluded" = "z toho spropitné — %@";

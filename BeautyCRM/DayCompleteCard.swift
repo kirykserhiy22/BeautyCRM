@@ -39,6 +39,9 @@ struct DayCompleteCard: View {
 
             HStack(spacing: 8) {
                 tile(currency.format(summary.earned), "day.earned")
+                if summary.tips > 0 {
+                    tile(currency.format(summary.tips), "day.tips")
+                }
                 tile("\(summary.clientCount)", "day.clients")
                 tile(DurationText.text(summary.workMinutes, locale: localization.locale, localized: localization.localizedString(for:)), "day.inWork")
             }
