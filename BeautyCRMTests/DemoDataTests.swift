@@ -34,6 +34,17 @@ final class DemoDataTests: XCTestCase {
         XCTAssertTrue(hair.isDisjoint(with: lash))
     }
 
+    // Помилка в назві файлу не падає, а просто лишає клієнтку без фото — ловимо тут
+    func testEveryDemoPhotoIsInTheApp() {
+        for profession in Profession.allCases {
+            let content = DemoContent.forProfession(profession)
+            let files = content.workPairs.flatMap { [$0.before, $0.after] } + content.workSingles.map(\.file) + content.references
+            for file in files {
+                XCTAssertNotNil(Bundle.main.url(forResource: file, withExtension: "jpg"), file)
+            }
+        }
+    }
+
     func testLoadAndClearKeepsRealData() throws {
         let context = try context()
         let real = Client(userID: "demo-test", name: "Справжня клієнтка")

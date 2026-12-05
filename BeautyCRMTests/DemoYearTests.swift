@@ -63,6 +63,16 @@ final class DemoYearTests: XCTestCase {
         }
     }
 
+    // У клієнток з фото «до/після» нотатки лише про фарбування з їхнього фото
+    func testNotesMatchClientPhotos() {
+        let pairs = DemoContent.forProfession(.hairStylist).workPairs
+        let notes = plan().visits.filter { $0.client < pairs.count && $0.note != nil }
+        XCTAssertFalse(notes.isEmpty)
+        for visit in notes {
+            XCTAssertEqual(visit.note, pairs[visit.client].caption)
+        }
+    }
+
     func testVisitsDoNotOverlap() {
         let byDay = Dictionary(grouping: plan(.nailArtist).visits.filter { $0.status != .cancelled }, by: { offset($0.start) })
         for visits in byDay.values {
